@@ -181,6 +181,32 @@ function add(who, text, store = true) {
   }
 }
 
+
+function createProgressBubble(text) {
+  const box = document.createElement("div");
+  box.className = "message assistant";
+
+  const label = document.createElement("span");
+  label.className = "who";
+  label.textContent = "Assistant";
+
+  const message = document.createElement("span");
+  message.className = "assistant-text";
+  message.textContent = text;
+
+  box.append(label, message);
+  $("chat").append(box);
+  $("chat").scrollTop = $("chat").scrollHeight;
+  return box;
+}
+
+function updateProgressBubble(box, text) {
+  if (!box) return;
+  const message = box.querySelector(".assistant-text");
+  if (message) message.textContent = text;
+  $("chat").scrollTop = $("chat").scrollHeight;
+}
+
 function say(text, topic = null, question = null, existingBubble = null) {
   if (existingBubble) {
     const messageText = existingBubble.querySelector(".assistant-text");
@@ -222,7 +248,7 @@ function norm(s) {
     .normalize("NFKC")
     .replace(/[’‘]/g, "'")
     .replace(/[?!,.;:]+/g, " ")
-    .replace(/\bhowfar\b/g, "how far")
+    .replace(/\bhowfars?\b/g, "how far")
     .replace(/\b(helo|helllo|heloo)\b/g, "hello")
     .replace(/\b(hii|hiii)\b/g, "hi")
     .replace(/\b(gud|goood)\s+(morning|afternoon|evening)\b/g, "good $2")
@@ -475,7 +501,7 @@ function mathTokens(raw) {
     const rest = s.slice(i);
     const num = rest.match(/^(?:\d+(?:\.\d*)?|\.\d+)/);
     if (num) { tokens.push(num[0]); i += num[0].length; continue; }
-    const fn = names.find(n => new RegExp("^" + n + "\\b").test(rest));
+    const fn = names.find(n => new RegExp("^" + n + "\b").test(rest));
     if (fn) { tokens.push(fn); i += fn.length; continue; }
     const constant = rest.match(/^(pi|e)\b/);
     if (constant) { tokens.push(constant[1]); i += constant[1].length; continue; }
@@ -626,6 +652,8 @@ async function wiki(query) {
     return { item, score: titleHits * 4 + snippetHits + (index === 0 ? 0.2 : 0) };
   }).sort((x, y) => y.score - x.score).slice(0, 3);
 
+  if (!ranked.length || ranked[0].score < 2) return null;
+
   const pages = await Promise.all(ranked.map(async candidate => {
     const url = "https://en.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exchars=1300&format=json&origin=*&titles=" + encodeURIComponent(candidate.item.title);
     const r = await fetch(url);
@@ -642,7 +670,9 @@ function needsWikiFallback(answer) {
 }
 
 function isLikelyKnowledgeQuestion(text) {
-  return /\b(who is|what is|what are|when did|when was|where is|where was|which country|which state|how does|how did|who founded|who invented|define|explain|meaning of|capital of|population of|history of)\b/i.test(norm(text));
+  const t = norm(text);
+  return /\b(who|what|when|where|why|how|which|whose|whom|define|explain|meaning|capital|population|history|current|latest|today|score|standings|table|fixtures|results|price|news)\b/i.test(t)
+    || /[?]$/.test(String(text || "").trim());
 }
 
 /* ---------------- AI ERROR HANDLING ---------------- */
@@ -764,18 +794,35 @@ function pauseNotice(pause) {
     const resetText = new Intl.DateTimeFormat("en-NG", {
       timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit"
     }).format(new Date(pause.until));
-    return "I can't answer with AI right now because the daily request allowance appears to be used up. " +
+    return "My answer service is temporarily unavailable because its daily request allowance appears to be used up. " +
       "It should become available again around " + resetText + " Nigeria time.\n\n" +
-      "You can still use Wikipedia fact search (when internet is available), mathematics, " +
-      "basic greetings, saved memory, voice features supported by your browser, and the car simulation.";
+      "You can still use available information search, mathematics, greetings, saved memory, " +
+      "voice features supported by your browser, and the car simulation.";
   }
-  return "I'm temporarily unable to answer that request. Please try again shortly. " +
-    "You can still use mathematics, basic greetings, saved memory, supported voice features, " +
-    "the car simulation, and Wikipedia fact search when internet is available.";
+  return "My answer service is temporarily unavailable. Please try again shortly. " +
+    "You can still use mathematics, greetings, saved memory, supported voice features, " +
+    "the car simulation, and available information search.";
 }
 
 function canUseWikiAfterError(errorType) {
-  return ["daily", "rate", "temporary", "network"].includes(errorType);
+  return ["daily", "rate", "temporary", "network", "unknown", "empty"].includes(errorType);
+}
+
+function shouldTryWikipedia(text) {
+  const t = String(text || "").trim();
+  if (!t) return false;
+  if (/^(write|draft|compose|create|make me|generate)\b/i.test(t) &&
+      !/\b(what is|who is|when|where|why|how|which|explain|define)\b/i.test(t)) {
+    return false;
+  }
+  return /[?]$|\b(who|what|when|where|why|how|which|whose|whom|define|explain|meaning|history|capital|population|current|latest|today|score|scores|table|standings|fixtures|results|price|news|information|tell me about|search for|find out)\b/i.test(t)
+    || isLikelyKnowledgeQuestion(t);
+}
+
+function isLiveDataQuestion(text) {
+  const liveTiming = /\b(current|live|latest|today|right now|this week|this season)\b/i.test(text);
+  const sportsData = /\b(premier league|epl|football|soccer|match|matches|score|scores|standings|table|fixtures|results)\b/i.test(text);
+  return sportsData && (liveTiming || /\b(premier league|epl)\b/i.test(text));
 }
 
 /* ---------------- NATURAL CONVERSATION REPLIES ---------------- */
@@ -967,14 +1014,14 @@ async function handle(raw) {
   const greetingPatterns = [
     /^(hello|hello there|hi|hi there|hey|hey there|hiya|howdy)( bro)?$/,
     /^(good morning|good afternoon|good evening|good night)( bro)?$/,
-    /^(how far|how far na|how far o|how far now|how far bro|how you dey|how you dey today|how body|how market|how things|wetin dey happen|wetin dey|wetin sup|how e be|you dey okay|you dey alright|you good|you don chop|hope say you dey fine|how work|how family)( bro)?$/,
+    /^(how far|how far na|how far o|how far now|how far my guy|my guy how far|oga how far|boss how far|how you dey|how you dey today|how una dey|how una|una dey alright|una good|you dey|you dey okay|you dey alright|you dey fine|you good|how body|how body today|how market|how market today|how things|how things dey|how things for your side|how your side|how your end|how your area|how your house|how your people|how family|how your family|how work|how business|how hustle|how town|any gist|wetin dey happen|wetin dey happen na|wetin dey|wetin dey sup|wetin sup|wetin dey occur|wetin dey go on|how e be|how e dey go|you don chop|hope say you dey fine|hope say you dey okay|hope say all dey well|all dey|everything dey alright)( bro)?$/,
     /^(how are you|how are you doing|how have you been|how is it going|hows it going|how s it going|whats up|what s up|sup|what is happening|how do you do|how is life|how is everything|how are things|long time no see|nice to meet you|good to see you)( bro)?$/,
     /^(bawo ni|e kaaro|e kaasan|e kurole|eku abo|eku ile|kedu|ndewo|sannu|ina kwana|ya gida|sannu da zuwa|salaam|as salamu alaikum|assalamu alaikum|wa alaikum assalam|hola|buenos dias|buenas tardes|buenas noches|bonjour|bonsoir|salut|namaste|namaskar|ciao|gday|howdy|shalom|merhaba|konnichiwa|annyeong|sawubona)$/
   ];
 
   if (greetingPatterns.some(pattern => pattern.test(t))) {
     const isNigerianGreeting =
-      /^(how far|how far na|how far o|how far now|how far bro|how you dey|how you dey today|how body|how market|how things|wetin dey happen|wetin dey|wetin sup|how e be|you dey okay|you dey alright|you good|you don chop|hope say you dey fine|how work|how family)( bro)?$/.test(t);
+      /^(how far|how far na|how far o|how far now|how far my guy|my guy how far|oga how far|boss how far|how you dey|how you dey today|how una dey|how una|una dey alright|una good|you dey|you dey okay|you dey alright|you dey fine|you good|how body|how body today|how market|how market today|how things|how things dey|how things for your side|how your side|how your end|how your area|how your house|how your people|how family|how your family|how work|how business|how hustle|how town|any gist|wetin dey happen|wetin dey happen na|wetin dey|wetin dey sup|wetin sup|wetin dey occur|wetin dey go on|how e be|how e dey go|you don chop|hope say you dey fine|hope say you dey okay|hope say all dey well|all dey|everything dey alright)( bro)?$/.test(t);
 
     const isHowAreYou =
       /^(how are you|how are you doing|how have you been|how is it going|hows it going|how s it going|how do you do)( bro)?$/.test(t);
@@ -1057,21 +1104,32 @@ async function handle(raw) {
   // Local commands above remain available while a saved AI pause is active.
   const savedPause = getAIPause();
   if (savedPause) {
-    if (savedPause.reason === "daily" && isLikelyKnowledgeQuestion(query)) {
+    if (canUseWikiAfterError(savedPause.reason) && shouldTryWikipedia(query)) {
       busy = true;
-      $("status").textContent = "Searching a factual source…";
+      $("status").textContent = "Searching…";
+      const progressBubble = createProgressBubble("Searching…");
       try {
         const result = await wiki(query);
         if (result && result.text) {
-          say("I can't answer with AI right now, but I found this Wikipedia result:\n\n" +
-            result.title + "\n" + result.text + "\n\nSource: Wikipedia", query, raw);
+          if (isLiveDataQuestion(query)) {
+            say("I found related background information, but this source cannot verify live scores or current standings. A live sports-data search is needed for that.", query, raw, progressBubble);
+          } else {
+            const sourceUrl = "https://en.wikipedia.org/wiki/" + encodeURIComponent(result.title.replace(/ /g, "_"));
+            say("I found this information:\n\n" + result.title + "\n" + result.text +
+              "\n\nSource: Wikipedia\n" + sourceUrl, query, raw, progressBubble);
+          }
           return;
         }
       } catch (wikiError) {
-        console.warn("Wikipedia fallback failed:", wikiError);
+        console.warn("Information search fallback failed:", wikiError);
       } finally {
         busy = false;
         $("status").textContent = "Ready when you are.";
+      }
+      if (progressBubble.parentNode) progressBubble.remove();
+      if (isLiveDataQuestion(query)) {
+        say("I can't verify the current Premier League table, scores, or fixtures from the sources currently connected. A live sports-data search is needed for up-to-date results.", query, raw);
+        return;
       }
     }
     say(pauseNotice(savedPause));
@@ -1085,7 +1143,7 @@ async function handle(raw) {
 
   try {
     if (typeof window.askGemini !== "function") {
-      throw new Error("Gemini is still starting. Wait a moment and try again.");
+      throw new Error("The assistant is still starting. Wait a moment and try again.");
     }
 
     const recentHistory = data.messages.slice(-6)
@@ -1132,12 +1190,19 @@ async function handle(raw) {
 
     data.topic = query;
     data.lastQuestion = raw;
-    if (needsWikiFallback(reply) && isLikelyKnowledgeQuestion(query)) {
+    if (needsWikiFallback(reply) && shouldTryWikipedia(query)) {
+      $("status").textContent = "Searching…";
+      updateProgressBubble(streamingBubble, "Searching…");
       const result = await wiki(query);
       if (thisRequest !== requestVersion) return;
       if (result && result.text) {
-        say("I found a useful Wikipedia result: " + result.title + "\n\n" + result.text +
-          "\n\nSource: Wikipedia", query, raw, streamingBubble);
+        if (isLiveDataQuestion(query)) {
+          say("I found related background information, but this source cannot verify live scores or current standings. A live sports-data search is needed for that.", query, raw, streamingBubble);
+        } else {
+          const sourceUrl = "https://en.wikipedia.org/wiki/" + encodeURIComponent(result.title.replace(/ /g, "_"));
+          say("I found this information: " + result.title + "\n\n" + result.text +
+            "\n\nSource: Wikipedia\n" + sourceUrl, query, raw, streamingBubble);
+        }
         return;
       }
     }
@@ -1158,23 +1223,34 @@ async function handle(raw) {
       pause = { until, reason: failure.type };
     }
 
-    // Only temporary/quota/network failures may use Wikipedia as fallback.
-    // Setup, permission and unknown errors are not silently hidden by it.
-    if (isLikelyKnowledgeQuestion(query) && canUseWikiAfterError(failure.type)) {
+    // Automatically try the available factual source after recoverable answer-service failures.
+    if (shouldTryWikipedia(query) && canUseWikiAfterError(failure.type)) {
+      $("status").textContent = "Searching…";
+      if (!streamingBubble || !streamingBubble.parentNode) {
+        streamingBubble = createProgressBubble("Searching…");
+      } else {
+        updateProgressBubble(streamingBubble, "Searching…");
+      }
       try {
-        $("status").textContent = "Trying a factual source…";
         const result = await wiki(query);
         if (result && result.text) {
-          const intro = failure.type === "daily"
-            ? "I can't answer with AI right now, but I found this Wikipedia result:"
-            : "I couldn't complete the AI answer, so here's a Wikipedia result:";
-          say(intro + "\n\n" + result.title + "\n" + result.text +
-            "\n\nSource: Wikipedia", query, raw, streamingBubble);
+          if (isLiveDataQuestion(query)) {
+            say("I found related background information, but this source cannot verify live scores or current standings. A live sports-data search is needed for that.", query, raw, streamingBubble);
+          } else {
+            const sourceUrl = "https://en.wikipedia.org/wiki/" + encodeURIComponent(result.title.replace(/ /g, "_"));
+            say("I found this information:\n\n" + result.title + "\n" + result.text +
+              "\n\nSource: Wikipedia\n" + sourceUrl, query, raw, streamingBubble);
+          }
           return;
         }
       } catch (wikiError) {
-        console.warn("Wikipedia fallback failed:", wikiError);
+        console.warn("Information search fallback failed:", wikiError);
       }
+    }
+
+    if (isLiveDataQuestion(query)) {
+      say("I can't verify the current Premier League table, scores, or fixtures from the sources currently connected. A live sports-data search is needed for up-to-date results.", query, raw, streamingBubble);
+      return;
     }
 
     if (streamingBubble && streamingBubble.parentNode) streamingBubble.remove();
@@ -1182,11 +1258,11 @@ async function handle(raw) {
     if (failure.type === "daily") {
       say(pauseNotice(pause));
     } else if (failure.type === "rate" || failure.type === "temporary") {
-      say("I'm receiving too many requests or the service is temporarily busy. Please wait a short while and try again.");
+      say("My answer service is temporarily busy. Please wait a little and try again.");
     } else if (failure.type === "network") {
       say("I couldn't connect just now. Please check your internet connection and try again.");
     } else if (failure.type === "configuration") {
-      say("I can't complete that request right now. Please try again later. Other available assistant features are still ready.");
+      say("I can't complete that request right now. Please try again later. Other assistant features are still available.");
     } else if (failure.type === "empty") {
       say("I didn't receive an answer. Please try asking again.");
     } else if (failure.type !== "cancelled") {
@@ -1370,20 +1446,20 @@ $("voiceStatus").textContent =
   window.firebaseAppCheck = appCheck;
 
 
-  // 6. Connect Firebase AI Logic to Gemini Developer API
+  // 6. Connect Firebase AI Logic to the configured answer provider
   const ai = getAI(app, {
     backend: new GoogleAIBackend()
   });
 
 
-  // 7. Select Gemini model
+  // 7. Select the configured language model
   const model = getGenerativeModel(ai, {
     model: "gemini-3.8-flash"
   });
 
 
-  // 8. Make Gemini available to your existing assistant.
-  // Gemini streams; Wikipedia answers are fetched and displayed normally.
+  // 8. Make the answer service available to your existing assistant.
+  // AI answers stream; Wikipedia fallback results are displayed when complete.
   window.askGemini = async function(prompt, onChunk, signal) {
     try {
       const result = await model.generateContentStream(prompt);
@@ -1400,7 +1476,7 @@ $("voiceStatus").textContent =
       }
       return fullText;
     } catch (error) {
-      console.error("Gemini error:", error);
+      console.error("Assistant service error:", error);
       throw error;
     }
   };
@@ -1409,7 +1485,7 @@ $("voiceStatus").textContent =
   // 9. Confirmation
   console.log("Firebase initialized.");
   console.log("App Check initialized.");
-  console.log("Gemini model initialized.");
+  console.log("Answer service initialized.");
 
 </script>
 
