@@ -303,11 +303,12 @@ function identityIntent(text) {
 
   // Name and identity: exact question forms, including common Nigerian Pidgin.
   if (
-    /^(what is|whats|what's)\s+(your|ur)\s+name$/.test(t) ||
-    /^(who are you|who r you|who be you|na who be you|wetin be your name|wetin be ur name)$/.test(t) ||
+    /^(what is|whats|what's|what)\s+(your|ur)\s+name$/.test(t) ||
+    /^(tell me|please tell me|can you tell me|could you tell me|may i know)\s+(what your name is|your name)$/.test(t) ||
+    /^(who are you|who r you|who be you|na who be you|wetin be your name|wetin be ur name|your name nko)$/.test(t) ||
     /^(what do you call yourself|what should i call you|what are you called|what is this assistant called|what is this bot called)$/.test(t) ||
     /^(are you|is this)\s+(mira|my ai car assistant|an? ai assistant|an? chatbot)$/.test(t) ||
-    /^(what is|whats)\s+(mira|this assistant|this bot)$/.test(t) ||
+    /^(what is|whats|what's)\s+(mira|this assistant|this bot)$/.test(t) ||
     /^(tell me your name|introduce yourself)$/.test(t)
   ) return "name";
 
