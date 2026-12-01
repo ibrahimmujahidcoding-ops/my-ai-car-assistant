@@ -42,6 +42,7 @@ input{background:#f8fafc;color:#111827}
 <h1>🤖 My AI Car Assistant</h1>
 
 <p class="muted">Conversation • Memory • Voice • Mathematics • Online knowledge • Car simulation</p>
+<p class="small">A MUJCODING project • Founder: Ibrahim Mujahid • Started 12 August 2026 • Officially launched 24 November 2026</p>
 
 <span class="tag">Robot: simulation only</span>
 <span class="tag" id="memoryStatus">Memory: loading</span>
@@ -268,6 +269,40 @@ function norm(s) {
     .trim();
 }
 
+/* ---------------- PROJECT IDENTITY ---------------- */
+
+const PROJECT_IDENTITY = Object.freeze({
+  team: "MUJCODING",
+  founder: "Ibrahim Mujahid",
+  product: "My AI Car Assistant",
+  startDate: "12 August 2026",
+  launchDate: "24 November 2026"
+});
+
+function isCreatorQuestion(text) {
+  const t = norm(text)
+    .replace(/\b(please|abeg|bro|sef|sha)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const whoQuestion = /\b(who|whose|which person|what person|na who|who be)\b/.test(t);
+  const creatorAction = /\b(make|made|create|created|build|built|develop|developed|design|designed|program|programmed|write|wrote|code|coded|found|founded|behind|responsible)\b/.test(t);
+  const creatorNoun = /\b(creator|maker|developer|founder|builder|programmer|owner)\b/.test(t);
+  const assistantTarget = /\b(you|your|yourself|assistant|bot|chatbot|ai|mujcoding|my ai car assistant|ai car assistant)\b/.test(t) ||
+    /\bthis (ai|assistant|bot|app|software|project|product)\b/.test(t);
+  const directCreatorAsk = /\b(your|the assistant's|the bot's|the ai's)\s+(creator|maker|developer|founder|builder|owner)\b/.test(t);
+
+  return directCreatorAsk ||
+    (whoQuestion && creatorAction && assistantTarget) ||
+    (whoQuestion && creatorNoun && (assistantTarget || t.split(" ").length <= 5));
+}
+
+function creatorIdentityReply() {
+  return "I'm " + PROJECT_IDENTITY.product + ", a project by " + PROJECT_IDENTITY.team + ". " +
+    "I was developed by " + PROJECT_IDENTITY.founder + ", founder of " + PROJECT_IDENTITY.team + ". " +
+    "My project started on " + PROJECT_IDENTITY.startDate + " and I was officially launched on " +
+    PROJECT_IDENTITY.launchDate + ".";
+}
+
 /* ---------------- MEMORY COMMANDS ---------------- */
 
 function remember(text) {
@@ -340,10 +375,22 @@ function showMemory() {
   $("memoryPanel").classList.remove("hide");
 }
 
+function cancelActiveRequest() {
+  requestVersion++;
+  if (activeRequestController) {
+    activeRequestController.abort();
+    activeRequestController = null;
+  }
+  busy = false;
+}
+
 function clearMemory() {
   if (!confirm("Delete saved memories and conversation history in this browser?")) {
     return;
   }
+
+  cancelActiveRequest();
+  if (window.speechSynthesis) speechSynthesis.cancel();
 
   data = {
     messages: [],
@@ -607,27 +654,6 @@ function incomplete(text) {
   return /^(how much|how many|how long|what about|and then|why|where|when|which one|tell me more|more details)$/.test(text);
 }
 
-function expandFollowup(raw) {
-  const t = norm(raw);
-  const topic = data.topic;
-
-  if (!topic) return null;
-
-  if (/\b(how much|how many|how old|his net worth|her net worth|how expensive|what about him|what about her)\b/.test(t)) {
-    if (/\bhow old\b/.test(t)) {
-      return "How old is " + topic + "?";
-    }
-
-    if (/\b(how much|net worth|expensive)\b/.test(t)) {
-      return "What is " + topic + "'s net worth or price?";
-    }
-
-    return "Tell me more about " + topic + ".";
-  }
-
-  return null;
-}
-
 /* ---------------- WIKIPEDIA SEARCH ---------------- */
 
 function wikiTerms(text) {
@@ -635,9 +661,9 @@ function wikiTerms(text) {
     .replace(/\s+/g, " ").trim().split(" ").filter(x => x.length > 2);
 }
 
-async function wiki(query) {
+async function wiki(query, signal) {
   const searchUrl = "https://en.wikipedia.org/w/api.php?action=query&list=search&srnamespace=0&srlimit=6&format=json&origin=*&srsearch=" + encodeURIComponent(query);
-  const response = await fetch(searchUrl);
+  const response = await fetch(searchUrl, signal ? { signal } : undefined);
   if (!response.ok) throw Error("Wikipedia search failed");
   const json = await response.json();
   const results = json.query && json.query.search ? json.query.search : [];
@@ -656,7 +682,7 @@ async function wiki(query) {
 
   const pages = await Promise.all(ranked.map(async candidate => {
     const url = "https://en.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exchars=1300&format=json&origin=*&titles=" + encodeURIComponent(candidate.item.title);
-    const r = await fetch(url);
+    const r = await fetch(url, signal ? { signal } : undefined);
     if (!r.ok) return null;
     const data = await r.json();
     const page = data.query ? Object.values(data.query.pages || {})[0] : null;
@@ -920,6 +946,18 @@ function smallTalkReply(text) {
 
 /* ---------------- MAIN ASSISTANT ---------------- */
 
+const AI_CORE_INSTRUCTIONS = [
+  "You are My AI Car Assistant, a product developed by MUJCODING.",
+  "Your founder is Ibrahim Mujahid. The project started on 12 August 2026 and was officially launched on 24 November 2026.",
+  "Understand standard English, Nigerian English, Nigerian Pidgin, common Nigerian slang, code-switching, informal speech, typos, speech-to-text mistakes, and unfamiliar ways of expressing the same idea.",
+  "Interpret what the user means from the full sentence and conversation context. Do not depend on a fixed slang dictionary or require exact wording. Treat phrases such as made, created, built, developed, designed, and programmed as related meanings when the context supports it.",
+  "If the user writes in Nigerian Pidgin or Nigerian slang, understand it respectfully and reply naturally in a matching style when appropriate. If the user writes in standard English, reply in clear standard English. Do not force slang or exaggerate an accent.",
+  "Use recent conversation context to understand short follow-ups such as 'why?', 'how much?', 'what about that?', or 'tell me more'. Do not invent what an unclear follow-up refers to; ask a brief clarifying question when needed.",
+  "Answer the exact question, reason carefully, explain important steps when useful, and distinguish confirmed facts from estimates or opinions. Do not make up facts, sources, actions, or capabilities.",
+  "The car is simulation-only; no ESP32 or physical motors are connected. Never claim to control real motors.",
+  "Do not claim to have searched the general web or social media. Those search integrations are not connected yet. Wikipedia is currently only a limited fallback source when the app invokes it. Be honest about information that may be outdated or unverified."
+].join(" ");
+
 async function handle(raw) {
   raw = raw.trim();
 
@@ -974,6 +1012,12 @@ async function handle(raw) {
     say(data.name
       ? "Your name is " + data.name + ", bro."
       : "You haven't told me your name yet.");
+    return;
+  }
+
+  /* Stable project identity is answered locally, even if Gemini is unavailable. */
+  if (isCreatorQuestion(t)) {
+    say(creatorIdentityReply());
     return;
   }
 
@@ -1057,11 +1101,6 @@ async function handle(raw) {
     return;
   }
 
-  if (/^(who made you|who created you)$/.test(t)) {
-    say("I'm the My AI Car Assistant project. I'm here to help with questions and the car simulation.");
-    return;
-  }
-
   /* Short social replies: no AI request needed. */
   const socialReply = smallTalkReply(t);
   if (socialReply) {
@@ -1093,13 +1132,13 @@ async function handle(raw) {
     return;
   }
 
-  if (incomplete(t)) {
+  if (incomplete(t) && !data.topic) {
     say("What are you asking about, bro? Give me a little more detail so I don't guess.");
     return;
   }
 
   /* AI answers: typed messages and recognized voice both reach this function. */
-  const query = expandFollowup(raw) || raw;
+  const query = raw;
 
   // Local commands above remain available while a saved AI pause is active.
   const savedPause = getAIPause();
@@ -1107,9 +1146,13 @@ async function handle(raw) {
     if (canUseWikiAfterError(savedPause.reason) && shouldTryWikipedia(query)) {
       busy = true;
       $("status").textContent = "Searching…";
+      const thisRequest = requestVersion;
+      const requestController = new AbortController();
+      activeRequestController = requestController;
       const progressBubble = createProgressBubble("Searching…");
       try {
-        const result = await wiki(query);
+        const result = await wiki(query, requestController.signal);
+        if (thisRequest !== requestVersion) return;
         if (result && result.text) {
           if (isLiveDataQuestion(query)) {
             say("I found related background information, but this source cannot verify live scores or current standings. A live sports-data search is needed for that.", query, raw, progressBubble);
@@ -1123,9 +1166,13 @@ async function handle(raw) {
       } catch (wikiError) {
         console.warn("Information search fallback failed:", wikiError);
       } finally {
-        busy = false;
-        $("status").textContent = "Ready when you are.";
+        if (activeRequestController === requestController) {
+          activeRequestController = null;
+          busy = false;
+          $("status").textContent = "Ready when you are.";
+        }
       }
+      if (thisRequest !== requestVersion) return;
       if (progressBubble.parentNode) progressBubble.remove();
       if (isLiveDataQuestion(query)) {
         say("I can't verify the current Premier League table, scores, or fixtures from the sources currently connected. A live sports-data search is needed for up-to-date results.", query, raw);
@@ -1138,6 +1185,9 @@ async function handle(raw) {
 
   busy = true;
   $("status").textContent = "Thinking…";
+  const thisRequest = requestVersion;
+  const requestController = new AbortController();
+  activeRequestController = requestController;
 
   let streamingBubble = null;
 
@@ -1146,20 +1196,21 @@ async function handle(raw) {
       throw new Error("The assistant is still starting. Wait a moment and try again.");
     }
 
-    const recentHistory = data.messages.slice(-6)
+    // The current user message was already stored by add("You", raw), so exclude it
+    // from history and send it once as the new message below.
+    const recentHistory = data.messages.slice(0, -1).slice(-6)
       .map(item => item.who + ": " + item.text).join("\n");
     const memoryContext = [
       data.name ? "User's name: " + data.name : "",
+      data.topic ? "Current conversation topic: " + data.topic : "",
       data.memories.length ? "Saved details: " + data.memories.join("; ") : ""
     ].filter(Boolean).join("\n");
 
     const prompt =
-      "You are My AI Car Assistant. Be helpful, clear, accurate, and conversational. " +
-      "The car is simulation-only; no ESP32 or physical motors are connected. " +
-      "Never claim to control real motors. If unsure or information may be outdated, say so. " +
-      (memoryContext ? "\nUser context:\n" + memoryContext : "") +
-      (recentHistory ? "\nRecent conversation:\n" + recentHistory : "") +
-      "\nUser's new message: " + query;
+      AI_CORE_INSTRUCTIONS +
+      (memoryContext ? "\n\nUser context:\n" + memoryContext : "") +
+      (recentHistory ? "\n\nRecent conversation:\n" + recentHistory : "") +
+      "\n\nUser's latest message:\n" + query;
 
     streamingBubble = document.createElement("div");
     streamingBubble.className = "message assistant";
@@ -1174,8 +1225,6 @@ async function handle(raw) {
     $("chat").scrollTop = $("chat").scrollHeight;
     $("status").textContent = "Thinking…";
 
-    const thisRequest = requestVersion;
-
     // Gemini alone streams into the message bubble. Wikipedia is displayed when complete.
     const reply = await window.askGemini(prompt, partialText => {
       if (thisRequest !== requestVersion) return;
@@ -1183,7 +1232,7 @@ async function handle(raw) {
       if (target) target.textContent = partialText;
       $("chat").scrollTop = $("chat").scrollHeight;
       $("status").textContent = "Assistant is replying…";
-    }, activeRequestController ? activeRequestController.signal : undefined);
+    }, requestController.signal);
 
     if (thisRequest !== requestVersion) return;
     if (!reply || !reply.trim()) throw new Error("EMPTY_REPLY");
@@ -1193,7 +1242,7 @@ async function handle(raw) {
     if (needsWikiFallback(reply) && shouldTryWikipedia(query)) {
       $("status").textContent = "Searching…";
       updateProgressBubble(streamingBubble, "Searching…");
-      const result = await wiki(query);
+      const result = await wiki(query, requestController.signal);
       if (thisRequest !== requestVersion) return;
       if (result && result.text) {
         if (isLiveDataQuestion(query)) {
@@ -1208,6 +1257,7 @@ async function handle(raw) {
     }
     say(reply.trim(), query, raw, streamingBubble);
   } catch (error) {
+    if (thisRequest !== requestVersion) return;
     console.error("Assistant request failed:", error);
 
     const failure = classifyAIError(error);
@@ -1232,7 +1282,8 @@ async function handle(raw) {
         updateProgressBubble(streamingBubble, "Searching…");
       }
       try {
-        const result = await wiki(query);
+        const result = await wiki(query, requestController.signal);
+        if (thisRequest !== requestVersion) return;
         if (result && result.text) {
           if (isLiveDataQuestion(query)) {
             say("I found related background information, but this source cannot verify live scores or current standings. A live sports-data search is needed for that.", query, raw, streamingBubble);
@@ -1269,9 +1320,11 @@ async function handle(raw) {
       say("I couldn't complete that request just now. Please try again in a moment.");
     }
   } finally {
-    activeRequestController = null;
-    busy = false;
-    $("status").textContent = "Ready when you are.";
+    if (activeRequestController === requestController) {
+      activeRequestController = null;
+      busy = false;
+      $("status").textContent = "Ready when you are.";
+    }
   }
 }
 
@@ -1360,13 +1413,10 @@ $("showMemory").addEventListener("click", () => {
 $("forget").addEventListener("click", clearMemory);
 
 $("clearChat").addEventListener("click", () => {
-  requestVersion++;
-  if (activeRequestController) {
-    activeRequestController.abort();
-    activeRequestController = null;
-  }
-  busy = false;
+  cancelActiveRequest();
+  if (window.speechSynthesis) speechSynthesis.cancel();
   data.messages = [];
+  data.topic = "";
   data.lastQuestion = "";
   data.lastAnswer = "";
   save();
