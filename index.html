@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
-<title>My AI Car Assistant</title>
+<title>MIRA — My AI Car Assistant</title>
 
 <style>
 *{box-sizing:border-box}
@@ -39,7 +39,8 @@ input{background:#f8fafc;color:#111827}
 
 <body>
 <main>
-<h1>🤖 My AI Car Assistant</h1>
+<h1>🤖 MIRA</h1>
+<p class="muted">My AI Car Assistant</p>
 
 <p class="muted">Conversation • Memory • Voice • Mathematics • Online knowledge • Car simulation</p>
 <p class="small">A MUJCODING project • Founder: Ibrahim Mujahid • Started 12 August 2026 • Officially launched 24 November 2026</p>
@@ -165,7 +166,7 @@ function add(who, text, store = true) {
 
   const label = document.createElement("span");
   label.className = "who";
-  label.textContent = who;
+  label.textContent = who === "Assistant" ? "MIRA" : who;
 
   const message = document.createElement("span");
   message.className = "assistant-text";
@@ -189,7 +190,7 @@ function createProgressBubble(text) {
 
   const label = document.createElement("span");
   label.className = "who";
-  label.textContent = "Assistant";
+  label.textContent = "MIRA";
 
   const message = document.createElement("span");
   message.className = "assistant-text";
@@ -272,6 +273,7 @@ function norm(s) {
 /* ---------------- PROJECT IDENTITY ---------------- */
 
 const PROJECT_IDENTITY = Object.freeze({
+  assistantName: "MIRA",
   team: "MUJCODING",
   founder: "Ibrahim Mujahid",
   product: "My AI Car Assistant",
@@ -279,29 +281,111 @@ const PROJECT_IDENTITY = Object.freeze({
   launchDate: "24 November 2026"
 });
 
-function isCreatorQuestion(text) {
+/*
+  Only clear questions about this assistant/project are answered locally.
+  Ambiguous questions and general questions continue to Gemini.
+*/
+function identityIntent(text) {
   const t = norm(text)
-    .replace(/\b(please|abeg|bro|sef|sha)\b/g, " ")
+    .replace(/\b(please|abeg|bro|sef|sha|oya|kindly)\b/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  const whoQuestion = /\b(who|whose|which person|what person|na who|who be)\b/.test(t);
-  const creatorAction = /\b(make|made|create|created|build|built|develop|developed|design|designed|program|programmed|write|wrote|code|coded|found|founded|behind|responsible)\b/.test(t);
-  const creatorNoun = /\b(creator|maker|developer|founder|builder|programmer|owner)\b/.test(t);
-  const assistantTarget = /\b(you|your|yourself|assistant|bot|chatbot|ai|mujcoding|my ai car assistant|ai car assistant)\b/.test(t) ||
-    /\bthis (ai|assistant|bot|app|software|project|product)\b/.test(t);
-  const directCreatorAsk = /\b(your|the assistant's|the bot's|the ai's)\s+(creator|maker|developer|founder|builder|owner)\b/.test(t);
 
-  return directCreatorAsk ||
-    (whoQuestion && creatorAction && assistantTarget) ||
-    (whoQuestion && creatorNoun && (assistantTarget || t.split(" ").length <= 5));
+  if (!t) return null;
+
+  const assistantTarget =
+    /\b(mira|you|your|yourself|this assistant|this bot|this chatbot|this ai|this app|this software|this project|this product|my ai car assistant|ai car assistant)\b/.test(t);
+
+  const implicitYouTarget =
+    /^(who|what|which)\s+(made|created|built|developed|designed|programmed|coded)\s+you\b/.test(t) ||
+    /^(who|what)\s+is\s+behind\s+you\b/.test(t) ||
+    /^(who|what)\s+are\s+you\b/.test(t);
+
+  // Name and identity: exact question forms, including common Nigerian Pidgin.
+  if (
+    /^(what is|whats|what's)\s+(your|ur)\s+name$/.test(t) ||
+    /^(who are you|who r you|who be you|na who be you|wetin be your name|wetin be ur name)$/.test(t) ||
+    /^(what do you call yourself|what should i call you|what are you called|what is this assistant called|what is this bot called)$/.test(t) ||
+    /^(are you|is this)\s+(mira|my ai car assistant|an? ai assistant|an? chatbot)$/.test(t) ||
+    /^(what is|whats)\s+(mira|this assistant|this bot)$/.test(t) ||
+    /^(tell me your name|introduce yourself)$/.test(t)
+  ) return "name";
+
+  // Creator/developer: require a clear question about this assistant.
+  const creatorQuestion =
+    /\b(who|whose|which person|na who|who be|who dey)\b/.test(t) &&
+    /\b(make|made|maker|create|created|creator|build|built|builder|develop|developed|developer|design|designed|program|programmed|programmer|code|coded|found|founded|founder|behind|responsible|owner)\b/.test(t);
+
+  if (
+    implicitYouTarget ||
+    (creatorQuestion && assistantTarget) ||
+    /^(who is|who's|who s)\s+(your|the)\s+(creator|maker|developer|founder|builder|programmer|owner)$/.test(t) ||
+    /^(who created|who made|who built|who developed|who designed|who programmed|who coded)\s+(mira|this assistant|this bot|this ai|my ai car assistant|the assistant|the bot)$/.test(t) ||
+    /^(na who|who be)\s+(the person|the guy|the person wey)\s+(wey )?(make|made|create|created|build|built|develop|developed)\s+(you|mira|this assistant)$/.test(t)
+  ) return "creator";
+
+  // Ask the specific founder/date questions before broader organisation/date matches.
+  if (
+    /\b(who founded|who is the founder of|who started|who owns|who leads)\s+mujcoding\b/.test(t) ||
+    /\b(mujcoding founder|founder of mujcoding|who is your founder)\b/.test(t)
+  ) return "founder";
+
+  // Project dates.
+  if (/\b(start date|date started|when did this project start|when did you start|when did mujcoding start|when was mujcoding started)\b/.test(t)) return "startDate";
+  if (/\b(launch date|date launched|when were you launched|when was mira launched|when was this assistant launched|official launch date)\b/.test(t)) return "launchDate";
+  if (/\b(when did|when was|what date did|what is the date)\b/.test(t) &&
+      /\b(start|started|begin|began|launch|launched|official launch|project)\b/.test(t) &&
+      assistantTarget) return "dates";
+
+  // Team / organisation questions.
+  if (
+    /^(what is|whats|what's|wetin be)\s+mujcoding$/.test(t) ||
+    /^(who is|who are|who be)\s+mujcoding$/.test(t) ||
+    /\b(mujcoding)\b/.test(t) && /\b(company|team|organisation|organization|group|project|part of|belong)\b/.test(t) ||
+    /^(are you|is mira)\s+(part of|from|under)\s+mujcoding$/.test(t)
+  ) return "team";
+
+  // Capabilities and purpose are local only when clearly about MIRA.
+  if (
+    /^(what can you do|what can mira do|what are your capabilities|what are your features|what can this assistant do|how can you help me|how do you help|what do you help with)$/.test(t) ||
+    /^(what is your purpose|what are you for|why were you created|why did they create you|what were you made for)$/.test(t)
+  ) return "capabilities";
+
+  // Product identity questions.
+  if (
+    /^(what is my ai car assistant|what is this project|tell me about my ai car assistant|tell me about mira)$/.test(t) ||
+    /^(what product are you|what is the name of this product)$/.test(t)
+  ) return "product";
+
+  return null;
 }
 
-function creatorIdentityReply() {
-  return "I'm " + PROJECT_IDENTITY.product + ", a project by " + PROJECT_IDENTITY.team + ". " +
-    "I was developed by " + PROJECT_IDENTITY.founder + ", founder of " + PROJECT_IDENTITY.team + ". " +
-    "My project started on " + PROJECT_IDENTITY.startDate + " and I was officially launched on " +
-    PROJECT_IDENTITY.launchDate + ".";
+function identityReply(intent) {
+  const p = PROJECT_IDENTITY;
+  switch (intent) {
+    case "name":
+      return "I'm " + p.assistantName + ", the AI assistant in " + p.product + ", a project by " + p.team + ".";
+    case "creator":
+      return "I was developed by " + p.founder + ", founder of " + p.team + ". I'm " + p.assistantName + ", the assistant in " + p.product + ".";
+    case "team":
+      return p.team + " is the team behind " + p.product + ". " + p.founder + " is its founder, and I'm the project's AI assistant, " + p.assistantName + ".";
+    case "founder":
+      return p.team + " was founded by " + p.founder + ".";
+    case "startDate":
+      return "The " + p.product + " project started on " + p.startDate + ".";
+    case "launchDate":
+      return p.product + " was officially launched on " + p.launchDate + ".";
+    case "dates":
+      return "The project started on " + p.startDate + " and was officially launched on " + p.launchDate + ".";
+    case "capabilities":
+      return "I'm " + p.assistantName + ". I can chat and answer questions through the connected AI service, use a limited Wikipedia information fallback, handle supported greetings, calculate mathematics, remember details you choose to save in this browser, respond by voice where your browser supports it, and run car-command simulations. The car is simulation-only; no ESP32 or physical motors are connected.";
+    case "product":
+      return p.product + " is a MUJCODING project developed by " + p.founder + ". Its assistant is called " + p.assistantName + ". The current version includes conversation, voice features, browser-based memory, mathematics, limited Wikipedia fallback, and car simulation.";
+    default:
+      return null;
+  }
 }
+
 
 /* ---------------- MEMORY COMMANDS ---------------- */
 
@@ -1015,9 +1099,10 @@ async function handle(raw) {
     return;
   }
 
-  /* Stable project identity is answered locally, even if Gemini is unavailable. */
-  if (isCreatorQuestion(t)) {
-    say(creatorIdentityReply());
+  /* Clear MIRA / MUJCODING identity questions are answered locally. */
+  const localIdentityIntent = identityIntent(t);
+  if (localIdentityIntent) {
+    say(identityReply(localIdentityIntent));
     return;
   }
 
@@ -1093,11 +1178,6 @@ async function handle(raw) {
       "calculate mathematics, and simulate car commands. " +
       "I'm not yet connected to an ESP32 or physical motors, bro."
     );
-    return;
-  }
-
-  if (/^(what is your name|whats your name|who are you)$/.test(t)) {
-    say("I'm My AI Car Assistant. You can chat with me, ask questions, calculate, save memories, and try the car simulation.");
     return;
   }
 
@@ -1216,7 +1296,7 @@ async function handle(raw) {
     streamingBubble.className = "message assistant";
     const label = document.createElement("span");
     label.className = "who";
-    label.textContent = "Assistant";
+    label.textContent = "MIRA";
     const messageText = document.createElement("span");
     messageText.className = "assistant-text";
     messageText.textContent = "Thinking...";
@@ -1437,7 +1517,7 @@ data.messages.forEach(message => {
 if (!data.messages.length) {
   add(
     "Assistant",
-    "Hey bro! I'm ready. You can chat, calculate, search some facts, save memories, or control the car simulation."
+    "Hey bro! I'm MIRA, your My AI Car Assistant. I'm ready to chat, answer questions, calculate, save selected memories, and try car-command simulations."
   );
 }
 
