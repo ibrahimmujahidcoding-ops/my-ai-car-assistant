@@ -277,6 +277,7 @@ const PROJECT_IDENTITY = Object.freeze({
   team: "MUJCODING",
   founder: "Ibrahim Mujahid",
   product: "My AI Car Assistant",
+  country: "Nigeria",
   startDate: "12 August 2026",
   launchDate: "24 November 2026"
 });
@@ -292,6 +293,12 @@ function identityIntent(text) {
     .trim();
 
   if (!t) return null;
+
+  // MIRA's development location and software identity.
+  if (
+    /^(where (were you|was (mira|it|this assistant|this bot)) (built|made|created|developed)|where are you from|where do you come from|which country (were you|was (mira|it)) (built|developed)|what country are you from)$/.test(t) ||
+    /^(where do you live|where are you based|where is your home|which country do you live in)$/.test(t)
+  ) return "location";
 
   const assistantTarget =
     /\b(mira|you|your|yourself|this assistant|this bot|this chatbot|this ai|this app|this software|this project|this product|my ai car assistant|ai car assistant)\b/.test(t);
@@ -372,6 +379,8 @@ function identityReply(intent) {
       return p.team + " is the team behind " + p.product + ". " + p.founder + " is its founder, and I'm the project's AI assistant, " + p.assistantName + ".";
     case "founder":
       return p.team + " was founded by " + p.founder + ".";
+    case "location":
+      return "I was developed as a software project by " + p.team + " in " + p.country + ". I don't have a physical home because I'm software, but my project originates from " + p.country + ".";
     case "startDate":
       return "The " + p.product + " project started on " + p.startDate + ".";
     case "launchDate":
@@ -387,6 +396,50 @@ function identityReply(intent) {
   }
 }
 
+
+/* ---------------- LIVE DATE AND TIME ---------------- */
+
+/*
+  These answers use the device's real clock, formatted for Nigeria.
+  They work locally and do not use Gemini or an internet request.
+*/
+function currentInfoIntent(text) {
+  const t = norm(text)
+    .replace(/\b(please|abeg|bro|kindly)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!t) return null;
+
+  if (/\b(what time is it|what is the time|what's the time|whats the time|current time|time right now|time currently|currently time|tell me the time|what is today's time)\b/.test(t)) return "time";
+  if (/\b(what is today's date|what's today's date|whats today's date|what date is it|what is the date today|today's date|current date|date today|what day is it today|what day is today|which day is it today)\b/.test(t)) return "date";
+  if (/\b(what year is it|what year are we in|current year|which year is this|what is the year)\b/.test(t)) return "year";
+  if (/\b(what month is it|current month|which month are we in|what is this month)\b/.test(t)) return "month";
+  if (/^(what is today|what's today|whats today|what day is it)$/.test(t)) return "date";
+
+  return null;
+}
+
+function currentInfoReply(intent) {
+  const now = new Date();
+  const dateOptions = { timeZone: "Africa/Lagos", weekday: "long", day: "numeric", month: "long", year: "numeric" };
+  const timeOptions = { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true };
+  const yearOptions = { timeZone: "Africa/Lagos", year: "numeric" };
+  const monthOptions = { timeZone: "Africa/Lagos", month: "long" };
+
+  switch (intent) {
+    case "time":
+      return "The current time in Nigeria is " + new Intl.DateTimeFormat("en-NG", timeOptions).format(now) + ".";
+    case "date":
+      return "Today in Nigeria is " + new Intl.DateTimeFormat("en-NG", dateOptions).format(now) + ".";
+    case "year":
+      return "The current year in Nigeria is " + new Intl.DateTimeFormat("en-NG", yearOptions).format(now) + ".";
+    case "month":
+      return "The current month in Nigeria is " + new Intl.DateTimeFormat("en-NG", monthOptions).format(now) + ".";
+    default:
+      return null;
+  }
+}
 
 /* ---------------- MEMORY COMMANDS ---------------- */
 
@@ -736,7 +789,8 @@ function calc(raw) {
 /* ---------------- FOLLOW-UP QUESTIONS ---------------- */
 
 function incomplete(text) {
-  return /^(how much|how many|how long|what about|and then|why|where|when|which one|tell me more|more details)$/.test(text);
+  // Short follow-ups rely on the previous topic rather than standing alone.
+  return /^(why|why so|why is that|how so|how come|how does that work|how much|how many|how long|what about(?: it| that| this| them)?|and then|then what|what next|where|when|which one|tell me more|more details|explain more|can you explain|what does that mean|what do you mean|is that true|really|how)$/.test(text);
 }
 
 /* ---------------- WIKIPEDIA SEARCH ---------------- */
@@ -902,13 +956,17 @@ function setAIPause(until, reason) {
 
 function pauseNotice(pause) {
   if (pause && pause.reason === "daily") {
-    const resetText = new Intl.DateTimeFormat("en-NG", {
-      timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit"
+    const resetDate = new Intl.DateTimeFormat("en-NG", {
+      timeZone: "Africa/Lagos", day: "numeric", month: "short", year: "numeric"
     }).format(new Date(pause.until));
-    return "My answer service is temporarily unavailable because its daily request allowance appears to be used up. " +
-      "It should become available again around " + resetText + " Nigeria time.\n\n" +
-      "You can still use available information search, mathematics, greetings, saved memory, " +
-      "voice features supported by your browser, and the car simulation.";
+    const resetTime = new Intl.DateTimeFormat("en-NG", {
+      timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", hour12: true
+    }).format(new Date(pause.until));
+    return "Gemini's daily request allowance appears to have been reached. The expected reset is around " +
+      resetTime + " Nigeria time on " + resetDate + ". This is a provider usage limit, not a car-control problem.\n\n" +
+      "Until then, you can still use MIRA's greetings, mathematics, saved memory, voice features supported by your browser, " +
+      "car simulation, and available Wikipedia information search. Please try Gemini again after the expected reset; " +
+      "the provider may take a little longer to restore access.";
   }
   return "My answer service is temporarily unavailable. Please try again shortly. " +
     "You can still use mathematics, greetings, saved memory, supported voice features, " +
@@ -1076,11 +1134,23 @@ async function handle(raw) {
     return;
   }
 
+  /* Recall saved information in the conversation without opening the panel. */
+  if (/\b(what do you remember about me|what do you know about me|what have you remembered about me)\b/.test(t)) {
+    const details = [
+      data.name ? "Your name is " + data.name : "",
+      ...data.memories
+    ].filter(Boolean);
+    say(details.length
+      ? "Here is what I currently remember about you: " + details.join("; ")
+      : "I haven't saved personal details about you yet. You can tell me 'remember that...' if you'd like me to save something.");
+    return;
+  }
+
   /* Memory display */
   if (
     /\b(show|tell me|what is) (my )?(saved )?memory\b/.test(t) ||
     /\bwhat did i (say|tell) you\b/.test(t) ||
-    /\bwhat do you remember\b/.test(t)
+    /^what do you remember$/.test(t)
   ) {
     showMemory();
     say("I've opened your saved memory on screen.");
@@ -1097,6 +1167,13 @@ async function handle(raw) {
     say(data.name
       ? "Your name is " + data.name + ", bro."
       : "You haven't told me your name yet.");
+    return;
+  }
+
+  /* Current date, time, year and month are answered from the live Nigeria clock. */
+  const localCurrentInfoIntent = currentInfoIntent(t);
+  if (localCurrentInfoIntent) {
+    say(currentInfoReply(localCurrentInfoIntent));
     return;
   }
 
@@ -1221,6 +1298,12 @@ async function handle(raw) {
   /* AI answers: typed messages and recognized voice both reach this function. */
   const query = raw;
 
+  // Preserve the active subject before the AI request. Short follow-ups keep
+  // the previous subject so context is still available after a service failure.
+  if (!incomplete(t)) data.topic = raw;
+  data.lastQuestion = raw;
+  save();
+
   // Local commands above remain available while a saved AI pause is active.
   const savedPause = getAIPause();
   if (savedPause) {
@@ -1284,6 +1367,7 @@ async function handle(raw) {
     const memoryContext = [
       data.name ? "User's name: " + data.name : "",
       data.topic ? "Current conversation topic: " + data.topic : "",
+      data.lastQuestion && incomplete(t) ? "The user's current follow-up: " + data.lastQuestion : "",
       data.memories.length ? "Saved details: " + data.memories.join("; ") : ""
     ].filter(Boolean).join("\n");
 
@@ -1318,7 +1402,7 @@ async function handle(raw) {
     if (thisRequest !== requestVersion) return;
     if (!reply || !reply.trim()) throw new Error("EMPTY_REPLY");
 
-    data.topic = query;
+    if (!incomplete(t)) data.topic = raw;
     data.lastQuestion = raw;
     if (needsWikiFallback(reply) && shouldTryWikipedia(query)) {
       $("status").textContent = "Searching…";
