@@ -34,6 +34,21 @@ input{background:#f8fafc;color:#111827}
 .car-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:360px;margin:12px auto}
 .car-controls button{min-height:55px;margin:0}
 .car-controls .empty{visibility:hidden}
+
+/* MYRA V2 interface */
+.panel h3{margin-top:0}
+.v2-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.v2-card{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;min-width:0}
+.v2-card strong{display:block;margin-bottom:5px}
+.v2-status{font-size:13px;color:#cbd5e1}
+.v2-log{max-height:130px;overflow:auto;font-size:13px;color:#cbd5e1;white-space:pre-wrap}
+select{width:100%;padding:11px;border:0;border-radius:9px;background:#f8fafc;color:#111827;font:inherit;margin:5px 0}
+#liveMap{width:100%;height:280px;border:0;border-radius:12px;background:#0f172a}
+.gps-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gps-actions button{margin:0}
+.gps-readout{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;font-size:13px;overflow-wrap:anywhere}
+#startGps{background:#34d399;color:#052e25}#stopGps{background:#fbbf24;color:#111827}
+@media(max-width:520px){.v2-grid{grid-template-columns:1fr}}
 </style>
 </head>
 
@@ -76,7 +91,7 @@ input{background:#f8fafc;color:#111827}
 <div id="memoryPanel" class="hide">
 <strong>Saved memory</strong>
 <p id="memoryText"></p>
-<p class="small">Stored in this browser on this device. Browser settings may clear it.</p>
+<p class="small">Saved locally and, when Firebase cloud memory is enabled, synced online. You can clear saved memory using Forget Memory.</p>
 </div>
 </section>
 
@@ -103,6 +118,70 @@ input{background:#f8fafc;color:#111827}
 <p class="small">Simulation only. No ESP32 or physical motors are connected.</p>
 </section>
 
+<section class="panel" id="myraCommandCentre">
+<h3>MYRA Command Centre</h3>
+<p class="small">Live software status and simulation controls. Physical hardware is not connected.</p>
+<div class="v2-grid">
+  <div class="v2-card"><strong>Conversation engine</strong><span id="conversationEngineStatus" class="v2-status">Ready</span></div>
+  <div class="v2-card"><strong>Language engine</strong><span id="languageEngineStatus" class="v2-status">Automatic detection</span></div>
+  <div class="v2-card"><strong>Memory &amp; adaptation</strong><span id="adaptiveStatus" class="v2-status">Local profile + online AI context</span></div>
+  <div class="v2-card"><strong>Online memory</strong><span id="cloudMemoryStatus" class="v2-status">Connecting when available…</span></div>
+  <div class="v2-card"><strong>Robotics connection</strong><span id="roboticsStatus" class="v2-status">Simulation only • ESP32 disconnected</span></div>
+</div>
+<p><strong>Recent command activity</strong></p>
+<div id="commandLog" class="v2-log">No commands yet.</div>
+</section>
+
+<section class="panel" id="myraSettings">
+<h3>MYRA preferences</h3>
+<label for="languagePreference" class="small">Response language</label>
+<select id="languagePreference">
+  <option value="auto">Automatic (match the language I use)</option>
+  <option value="en">English</option>
+  <option value="fr">French</option>
+  <option value="ar">Arabic</option>
+  <option value="yo">Yoruba</option>
+  <option value="pcm">Nigerian Pidgin</option>
+</select>
+<label for="personalityPreference" class="small">Conversation style</label>
+<select id="personalityPreference">
+  <option value="adaptive">Adaptive and natural</option>
+  <option value="concise">Short and direct</option>
+  <option value="detailed">Detailed explanations</option>
+  <option value="friendly">Friendly and conversational</option>
+  <option value="professional">Calm and professional</option>
+</select>
+<p class="small">MYRA uses these preferences in its online AI prompts. Cloud memory can sync your preferences and saved memories through your Firebase project. Chat transcripts and GPS coordinates are not uploaded as memory.</p>
+</section>
+
+<section class="panel" id="navigationFoundation">
+<h3>Live GPS &amp; map</h3>
+<p id="navigationStatus" class="small">GPS is off. Press Start GPS and allow location access to see your live position.</p>
+<div class="gps-actions">
+  <button id="startGps" type="button">📍 Start GPS</button>
+  <button id="stopGps" type="button">Stop GPS</button>
+</div>
+<div class="gps-readout" aria-live="polite">
+  <div><strong>Latitude / longitude:</strong> <span id="gpsCoordinates">Not available</span></div>
+  <div><strong>Accuracy:</strong> <span id="gpsAccuracy">—</span></div>
+  <div><strong>Last update:</strong> <span id="gpsUpdated">—</span></div>
+</div>
+<iframe id="liveMap" title="OpenStreetMap live location map" loading="lazy" referrerpolicy="no-referrer" src="about:blank"></iframe>
+<p class="small">Your browser provides the GPS position. The map is supplied by OpenStreetMap. Location is not saved to MYRA memory or uploaded to Firebase. OpenStreetMap receives the map request needed to display your position. Live GPS requires HTTPS and your permission. This is a live position display, not turn-by-turn navigation.</p>
+<a id="openMapLink" class="small" href="https://www.openstreetmap.org/" target="_blank" rel="noopener">Open map</a>
+</section>
+
+<section class="panel" id="roboticsArchitecture">
+<h3>Robotics architecture</h3>
+<div class="v2-grid">
+  <div class="v2-card"><strong>Command interpretation</strong><span class="v2-status">Natural-language command layer</span></div>
+  <div class="v2-card"><strong>Safety validation</strong><span class="v2-status">Stop-first, simulation-gated</span></div>
+  <div class="v2-card"><strong>Simulation adapter</strong><span class="v2-status">Available</span></div>
+  <div class="v2-card"><strong>ESP32 / sensors adapter</strong><span class="v2-status">Architecture placeholder • disabled</span></div>
+</div>
+<p class="small">No physical motor, sensor, GPS or ESP32 connection is active. A future hardware adapter must be configured and tested separately before it can send commands.</p>
+</section>
+
 <section class="panel">
 <strong>Privacy &amp; safety</strong>
 <p class="small">
@@ -123,7 +202,11 @@ let data = {
   name: "",
   topic: "",
   lastQuestion: "",
-  lastAnswer: ""
+  lastAnswer: "",
+  language: "en",
+  preferredLanguage: "auto",
+  personality: "adaptive",
+  commandLog: []
 };
 
 let speechOn = true;
@@ -144,6 +227,10 @@ function load() {
 
     if (!Array.isArray(data.messages)) data.messages = [];
     if (!Array.isArray(data.memories)) data.memories = [];
+    if (!Array.isArray(data.commandLog)) data.commandLog = [];
+    if (!data.preferredLanguage) data.preferredLanguage = "auto";
+    if (!data.personality) data.personality = "adaptive";
+    if (!data.language) data.language = "en";
 
     $("memoryStatus").textContent = "Memory: on";
   } catch {
@@ -153,8 +240,10 @@ function load() {
 
 function save() {
   try {
+    data.profileUpdatedAt = Date.now();
     localStorage.setItem(KEY, JSON.stringify(data));
     $("memoryStatus").textContent = "Memory: saved";
+    if (typeof window.queueMyraCloudSave === "function") window.queueMyraCloudSave();
   } catch {
     $("memoryStatus").textContent = "Memory: unavailable";
   }
@@ -210,6 +299,8 @@ function updateProgressBubble(box, text) {
 }
 
 function say(text, topic = null, question = null, existingBubble = null) {
+  // Avoid forcing one nickname into every local response; MYRA can use a saved name when appropriate.
+  text = String(text == null ? "" : text).replace(/\s+bro(?=[.!?,]|$)/gi, "");
   if (existingBubble) {
     const messageText = existingBubble.querySelector(".assistant-text");
     if (messageText) messageText.textContent = text;
@@ -232,7 +323,7 @@ function say(text, topic = null, question = null, existingBubble = null) {
   speechSynthesis.cancel();
 
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "en-US";
+  utterance.lang = getSpeechLocale(data.language || "en");
 
   utterance.onend = () => {
     $("status").textContent = "Ready when you are.";
@@ -515,6 +606,8 @@ function memoryCommand(raw) {
 function showMemory() {
   $("memoryText").textContent =
     "Name: " + (data.name || "not saved") +
+    "\nLanguage preference: " + (data.preferredLanguage === "auto" ? "Automatic" : languageName(data.preferredLanguage)) +
+    "\nConversation style: " + (data.personality || "adaptive") +
     "\n\nSaved details:\n" +
     (data.memories.map((x, i) => (i + 1) + ". " + x).join("\n") ||
       "No saved details.") +
@@ -547,10 +640,15 @@ function clearMemory() {
     name: "",
     topic: "",
     lastQuestion: "",
-    lastAnswer: ""
+    lastAnswer: "",
+    language: "en",
+    preferredLanguage: "auto",
+    personality: "adaptive",
+    commandLog: []
   };
 
   save();
+  refreshV2Status();
   $("chat").replaceChildren();
 
   add("Assistant", "Memory cleared. We can start again.");
@@ -623,6 +721,8 @@ function carCmd(raw) {
 
 /* One shared function for voice and buttons. */
 function runCar(command) {
+  const validation = window.MYRA_ROBOTICS ? window.MYRA_ROBOTICS.validateCommand(command) : {ok:false, command:"STOP"};
+  if (!validation.ok) command = "STOP";
   const descriptions = {
     FORWARD: "Car is moving forward in simulation.",
     BACKWARD: "Car is moving backward in simulation.",
@@ -634,6 +734,11 @@ function runCar(command) {
   if (!descriptions[command]) return;
 
   $("car").textContent = descriptions[command];
+  if (window.MYRA_ROBOTICS) {
+    window.MYRA_ROBOTICS.telemetry.lastCommand = command;
+    window.MYRA_ROBOTICS.telemetry.lastUpdated = new Date().toISOString();
+  }
+  logCommand(command, descriptions[command]);
 
   if (command === "STOP") {
     say("Stop command recognized. The simulated car is stopped.");
@@ -995,8 +1100,9 @@ function shouldTryWikipedia(text) {
       !/\b(what is|who is|when|where|why|how|which|explain|define)\b/i.test(t)) {
     return false;
   }
-  return /[?]$|\b(who|what|when|where|why|how|which|whose|whom|define|explain|meaning|history|capital|population|current|latest|today|score|scores|table|standings|fixtures|results|price|news|information|tell me about|search for|find out)\b/i.test(t)
-    || isLikelyKnowledgeQuestion(t);
+  // Wikipedia is a last-resort factual fallback, never a default route for every question.
+  // Greetings, personal conversation, follow-ups and generic what/how/why questions stay with MYRA's conversation engine.
+  return /\b(define|definition|meaning of|history of|capital of|population of|born in|founded in|invented by|who was|who is [A-Z][\w-]+|tell me about|search for|find out about|latest score|current standings|fixtures for|results of)\b/i.test(t);
 }
 
 function isLiveDataQuestion(text) {
@@ -1210,8 +1316,175 @@ const AI_CORE_INSTRUCTIONS = [
   "Use recent conversation context to understand short follow-ups such as 'why?', 'how much?', 'what about that?', or 'tell me more'. Do not invent what an unclear follow-up refers to; ask a brief clarifying question when needed.",
   "Answer the exact question, reason carefully, explain important steps when useful, and distinguish confirmed facts from estimates or opinions. Do not make up facts, sources, actions, or capabilities.",
   "The car is simulation-only; no ESP32 or physical motors are connected. Never claim to control real motors.",
-  "Do not claim to have searched the general web or social media. Those search integrations are not connected yet. Wikipedia is currently only a limited fallback source when the app invokes it. Be honest about information that may be outdated or unverified."
+  "Do not claim to have searched the general web or social media. Those search integrations are not connected yet. Wikipedia is a limited factual fallback and must never be triggered merely because a message begins with what, how or why. Handle greetings and ordinary social conversation locally. Be honest about information that may be outdated or unverified. Match the user's language and maintain the current conversation context."
 ].join(" ");
+
+/* ---------------- MYRA V2: LANGUAGE, PERSONALITY & ADAPTIVE PROFILE ---------------- */
+function languageName(code) {
+  return ({en:"English",fr:"French",ar:"Arabic",yo:"Yoruba",pcm:"Nigerian Pidgin"})[code] || "English";
+}
+function getSpeechLocale(code) {
+  return ({en:"en-NG",fr:"fr-FR",ar:"ar-SA",yo:"yo-NG",pcm:"en-NG"})[code] || "en-NG";
+}
+function detectLanguage(text) {
+  const raw = String(text || "");
+  if (/[\u0600-\u06FF]/.test(raw)) return "ar";
+  const t = raw.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const has = (words) => words.some(w => {
+    const escaped = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp("(^|[^a-z])" + escaped + "([^a-z]|$)", "i").test(t);
+  });
+  if (has(["bonjour","bonsoir","salut","merci","pourquoi","comment","qui","quoi","est-ce","je suis","s'il vous plait","au revoir","mon nom","je veux"])) return "fr";
+  if (has(["bawo ni","e kaaro","e kaasan","eku","se daadaa","se dadaa","mo dupe","e se","nibo","kilode","kini","ki ni","bawo","mo fe","mo nife","oruko mi","o se","pele","jowo","dide","duro","siwaju","sile","osi","otun"])) return "yo";
+  if (has(["how far","how you dey","wetin","dey","abeg","na so","no wahala","i wan","make we","una","oya","sef","sha","wahala","gist","chop","sabi","na me","e don do"])) return "pcm";
+  if (has(["bonjour","merci","comment","pourquoi","salut","oui","non","je","vous","avec","est","une","mon","ma","comment allez vous"])) return "fr";
+  return "en";
+}
+function personalityInstruction(style) {
+  const map = {
+    adaptive:"Be natural, attentive and context-aware. Adjust detail and warmth to the user's message without overusing slang.",
+    concise:"Be brief, clear and direct. Give the key answer first.",
+    detailed:"Explain ideas step by step with useful examples, but avoid unnecessary repetition.",
+    friendly:"Be warm, respectful and conversational. Do not use forced nicknames or excessive slang.",
+    professional:"Use calm, respectful and precise language with a professional tone."
+  };
+  return map[style] || map.adaptive;
+}
+function normalizeCommandLanguage(text) {
+  const t = String(text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const patterns = [
+    [/^(avance|avancer|va devant|en avant|avance tout droit)$/, "forward"],
+    [/^(recule|reculer|en arriere|marche arriere)$/, "backward"],
+    [/^(a gauche|tourne a gauche|va a gauche)$/, "turn left"],
+    [/^(a droite|tourne a droite|va a droite)$/, "turn right"],
+    [/^(arrete|arret|stoppe|immobilise toi)$/, "stop"],
+    [/^(تقدم|تحرك|الى الامام|إلى الأمام)$/, "move forward"],
+    [/^(ارجع|الى الخلف|إلى الخلف|تراجع)$/, "move backward"],
+    [/^(يسار|الى اليسار|إلى اليسار)$/, "turn left"],
+    [/^(يمين|الى اليمين|إلى اليمين)$/, "turn right"],
+    [/^(توقف|قف|قف مكانك)$/, "stop"],
+    [/^(siwaju|lo siwaju|tele siwaju|siwaju lo)$/, "move forward"],
+    [/^(sile|lo sẹhin|lo seyin|pada)$/, "move backward"],
+    [/^(osi|si osi|yipada si osi)$/, "turn left"],
+    [/^(otun|si otun|yipada si otun)$/, "turn right"],
+    [/^(duro|da duro|ma lo)$/, "stop"],
+    [/^(move go front|go front|go front small|make you move forward)$/, "move forward"],
+    [/^(come back|go back small|reverse small)$/, "move backward"],
+    [/^(turn left|make left)$/, "turn left"],
+    [/^(turn right|make right)$/, "turn right"],
+    [/^(stop am|make you stop|no move again)$/, "stop"]
+  ];
+  for (const [re, value] of patterns) if (re.test(t)) return value;
+  return text;
+}
+function multilingualGreeting(text, lang) {
+  const t = String(text || "").toLowerCase().trim().replace(/[!?.,]+$/g, "");
+  const name = data.name ? ", " + data.name : "";
+  if (lang === "fr" && /^(bonjour|bonsoir|salut|coucou|comment ca va|comment allez vous)$/.test(t))
+    return /^(comment ca va|comment allez vous)$/.test(t) ? "Je vais bien, merci" + name + ". Comment puis-je vous aider aujourd'hui ?" : "Bonjour" + name + " ! Que puis-je faire pour vous ?";
+  if (lang === "ar" && /^(مرحبا|السلام عليكم|أهلا|اهلا|كيف حالك|كيفك)$/.test(t))
+    return /كيف/.test(t) ? "أنا بخير، شكراً لك" + name + ". كيف يمكنني مساعدتك؟" : "وعليكم السلام! أهلاً بك" + name + ". كيف يمكنني مساعدتك؟";
+  if (lang === "yo" && /^(bawo ni|e kaaro|e kaasan|eku abo|pele|se daadaa)$/.test(t))
+    return "Mo wa daadaa, e se" + name + ". Kini mo le ran yin lowo?";
+  if (lang === "pcm" && /^(how far|how you dey|wetin dey|how body|you dey okay|how market)$/.test(t))
+    return "I dey fine, thank you" + name + ". Wetin you wan make we do today?";
+  return null;
+}
+function logCommand(command, message) {
+  data.commandLog = Array.isArray(data.commandLog) ? data.commandLog : [];
+  data.commandLog.unshift({command, message, time:new Date().toLocaleTimeString()});
+  data.commandLog = data.commandLog.slice(0, 12);
+  save();
+  const log = $("commandLog");
+  if (log) log.textContent = data.commandLog.map(x => x.time + " — " + x.command + ": " + x.message).join("\n") || "No commands yet.";
+}
+// Modular control contract: only the simulation adapter is active in this build.
+window.MYRA_ROBOTICS = Object.freeze({
+  mode: "simulation",
+  hardwareEnabled: false,
+  allowedCommands: ["FORWARD", "BACKWARD", "LEFT", "RIGHT", "STOP"],
+  validateCommand(command) {
+    return this.allowedCommands.includes(command) ? {ok:true, command} : {ok:false, command:"STOP", reason:"Unsupported command"};
+  },
+  hardwareAdapter: Object.freeze({
+    connected: false,
+    async send() { throw new Error("Hardware adapter is disabled: no ESP32 is connected."); }
+  }),
+  sensorAdapter: Object.freeze({connected:false, readings:null}),
+  telemetry: {lastCommand:"STOP", lastUpdated:null}
+});
+window.MYRA_NAVIGATION = {
+  available: true,
+  gpsEnabled: false,
+  mapsEnabled: true,
+  routeGuidanceEnabled: false,
+  currentPosition: null
+};
+
+/* ---------------- LIVE GPS (USER-CONTROLLED) ---------------- */
+let gpsWatchId = null;
+function renderGpsPosition(position) {
+  const c = position.coords;
+  const lat = Number(c.latitude);
+  const lon = Number(c.longitude);
+  const accuracy = Number(c.accuracy);
+  const box = 0.006;
+  const bbox = [lon-box, lat-box, lon+box, lat+box].join("%2C");
+  const mapUrl = "https://www.openstreetmap.org/export/embed.html?bbox=" + bbox + "&layer=mapnik&marker=" + lat + "%2C" + lon;
+  $("gpsCoordinates").textContent = lat.toFixed(6) + ", " + lon.toFixed(6);
+  $("gpsAccuracy").textContent = Number.isFinite(accuracy) ? "±" + Math.round(accuracy) + " metres" : "Unknown";
+  $("gpsUpdated").textContent = new Date(position.timestamp || Date.now()).toLocaleString();
+  $("liveMap").src = mapUrl;
+  $("openMapLink").href = "https://www.openstreetmap.org/?mlat=" + lat + "&mlon=" + lon + "#map=17/" + lat + "/" + lon;
+  $("navigationStatus").textContent = "Live GPS active. Position updates as your device reports movement.";
+  window.MYRA_NAVIGATION.gpsEnabled = true;
+  window.MYRA_NAVIGATION.currentPosition = {latitude:lat, longitude:lon, accuracy:accuracy, timestamp:position.timestamp || Date.now()};
+}
+function startLiveGps() {
+  if (!navigator.geolocation) {
+    $("navigationStatus").textContent = "This browser does not support GPS location. Try an updated browser on a device with location services.";
+    return;
+  }
+  if (!window.isSecureContext) {
+    $("navigationStatus").textContent = "GPS needs a secure HTTPS website. Open MYRA using its HTTPS address.";
+    return;
+  }
+  if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+  $("navigationStatus").textContent = "Requesting location permission…";
+  gpsWatchId = navigator.geolocation.watchPosition(renderGpsPosition, error => {
+    const messages = {1:"Location permission was denied. Allow location access in your browser settings.",2:"Your position is unavailable. Check device location services and try again.",3:"GPS timed out. Try again where your phone has a clearer location signal."};
+    $("navigationStatus").textContent = messages[error.code] || "Unable to read your location.";
+  }, {enableHighAccuracy:true, maximumAge:3000, timeout:20000});
+}
+function stopLiveGps() {
+  if (gpsWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(gpsWatchId);
+  gpsWatchId = null;
+  window.MYRA_NAVIGATION.gpsEnabled = false;
+  window.MYRA_NAVIGATION.currentPosition = null;
+  $("navigationStatus").textContent = "GPS stopped. MYRA is no longer watching your location.";
+  $("gpsCoordinates").textContent = "Not available";
+  $("gpsAccuracy").textContent = "—";
+  $("gpsUpdated").textContent = "—";
+  $("liveMap").src = "about:blank";
+  $("openMapLink").href = "https://www.openstreetmap.org/";
+}
+$("startGps").addEventListener("click", startLiveGps);
+$("stopGps").addEventListener("click", stopLiveGps);
+
+window.refreshMyraAfterCloudLoad = function() {
+  save();
+  refreshV2Status();
+  if (typeof showMemory === "function") showMemory();
+};
+function refreshV2Status() {
+  const lang = data.preferredLanguage === "auto" ? "Automatic • currently " + languageName(data.language) : "Selected • " + languageName(data.language);
+  if ($("languageEngineStatus")) $("languageEngineStatus").textContent = lang;
+  if ($("adaptiveStatus")) $("adaptiveStatus").textContent = "Style: " + data.personality + " • online AI context + saved profile";
+  if ($("roboticsStatus")) $("roboticsStatus").textContent = "Simulation only • ESP32 disconnected";
+  if ($("languagePreference")) $("languagePreference").value = data.preferredLanguage || "auto";
+  if ($("personalityPreference")) $("personalityPreference").value = data.personality || "adaptive";
+  if ($("commandLog")) $("commandLog").textContent = (data.commandLog || []).map(x => x.time + " — " + x.command + ": " + x.message).join("\n") || "No commands yet.";
+}
 
 async function handle(raw) {
   raw = raw.trim();
@@ -1240,6 +1513,25 @@ async function handle(raw) {
   }
 
   const t = norm(raw);
+  const detectedLanguage = detectLanguage(raw);
+  data.language = data.preferredLanguage && data.preferredLanguage !== "auto" ? data.preferredLanguage : detectedLanguage;
+  refreshV2Status();
+
+  /* MYRA V2 multilingual greetings: local response, no online request. */
+  const localMultilingualGreeting = multilingualGreeting(raw, data.language);
+  if (localMultilingualGreeting) { say(localMultilingualGreeting); return; }
+
+  /* MYRA V2 explicit preference learning. */
+  const languageRequest = raw.match(/^(?:speak|reply|respond|talk) in (english|french|arabic|yoruba|nigerian pidgin|pidgin)$/i);
+  if (languageRequest) {
+    const chosen = ({english:"en",french:"fr",arabic:"ar",yoruba:"yo","nigerian pidgin":"pcm",pidgin:"pcm"})[languageRequest[1].toLowerCase()];
+    data.preferredLanguage = chosen; data.language = chosen; save(); refreshV2Status();
+    say("Okay. I'll reply in " + languageName(chosen) + " until you change the language preference."); return;
+  }
+  if (/^(use|switch to) automatic language detection$/i.test(raw)) {
+    data.preferredLanguage = "auto"; data.language = detectedLanguage; save(); refreshV2Status();
+    say("Automatic language matching is on. I'll follow the language you use."); return;
+  }
 
   /* Voice controls */
   if (/\b(stop talking|stop speaking|stop voice|be quiet)\b/.test(t)) {
@@ -1329,7 +1621,7 @@ async function handle(raw) {
   }
 
   /* Car commands from voice or typed messages */
-  const carCommand = carCmd(raw);
+  const carCommand = carCmd(normalizeCommandLanguage(raw));
 
   if (carCommand) {
     if (carCommand === "UNCLEAR") {
@@ -1495,7 +1787,7 @@ async function handle(raw) {
 
     // The current user message was already stored by add("You", raw), so exclude it
     // from history and send it once as the new message below.
-    const recentHistory = data.messages.slice(0, -1).slice(-6)
+    const recentHistory = data.messages.slice(0, -1).slice(-10)
       .map(item => item.who + ": " + item.text).join("\n");
     const memoryContext = [
       data.name ? "User's name: " + data.name : "",
@@ -1504,9 +1796,19 @@ async function handle(raw) {
       data.memories.length ? "Saved details: " + data.memories.join("; ") : ""
     ].filter(Boolean).join("\n");
 
+    const asksAboutCurrentLocation = /\b(where am i|my current location|where are we|my coordinates|my gps position|near me|nearby)\b/i.test(query);
+    const gps = window.MYRA_NAVIGATION && window.MYRA_NAVIGATION.currentPosition;
+    const locationContext = asksAboutCurrentLocation && gps
+      ? "\nUser-approved live device position (coordinates only; do not infer an exact street address): latitude " + gps.latitude + ", longitude " + gps.longitude + ", reported accuracy about " + Math.round(gps.accuracy) + " metres."
+      : "";
     const prompt =
       AI_CORE_INSTRUCTIONS +
+      "\n\nLANGUAGE RULE: Reply in " + languageName(data.language || "en") +
+      ". Match the user's language naturally. If the user changes language, switch with them. Do not force English. " +
+      "PERSONALITY RULE: " + personalityInstruction(data.personality || "adaptive") +
+      " Use saved preferences only as context, never claim that this browser memory trained the AI model." +
       (memoryContext ? "\n\nUser context:\n" + memoryContext : "") +
+      locationContext +
       (recentHistory ? "\n\nRecent conversation:\n" + recentHistory : "") +
       "\n\nUser's latest message:\n" + query;
 
@@ -1652,7 +1954,7 @@ $("listen").addEventListener("click", () => {
   if (window.speechSynthesis) speechSynthesis.cancel();
 
   recognition = new SpeechRecognitionAPI();
-  recognition.lang = "en-US";
+  recognition.lang = getSpeechLocale(data.language || "en");
   recognition.continuous = false;
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
@@ -1727,6 +2029,19 @@ $("clearChat").addEventListener("click", () => {
 
 load();
 updateSpeechButton();
+refreshV2Status();
+
+$("languagePreference").addEventListener("change", event => {
+  data.preferredLanguage = event.target.value;
+  if (event.target.value !== "auto") data.language = event.target.value;
+  save(); refreshV2Status();
+  add("Assistant", event.target.value === "auto" ? "Automatic language matching is enabled." : "Language preference saved: " + languageName(data.language) + ".");
+});
+$("personalityPreference").addEventListener("change", event => {
+  data.personality = event.target.value;
+  save(); refreshV2Status();
+  add("Assistant", "Conversation style saved. I'll use this style in future replies on this device.");
+});
 
 data.messages.forEach(message => {
   add(message.who, message.text, false);
@@ -1735,7 +2050,7 @@ data.messages.forEach(message => {
 if (!data.messages.length) {
   add(
     "Assistant",
-    "Hey bro! I'm MYRA, your My AI Car Assistant. I'm ready to chat, answer questions, calculate, save selected memories, and try car-command simulations."
+    "Hello! I'm MYRA, your My AI Car Assistant. I'm ready to chat, answer questions, calculate, save selected memories, and run car-command simulations."
   );
 }
 
@@ -1756,6 +2071,10 @@ $("voiceStatus").textContent =
     initializeAppCheck,
     ReCaptchaEnterpriseProvider
   } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app-check.js";
+
+  // Optional cloud profile sync: Firebase Authentication + Cloud Firestore.
+  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+  import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
   // 2. Import Firebase AI Logic
   import {
@@ -1793,6 +2112,66 @@ $("voiceStatus").textContent =
 
   window.firebaseAppCheck = appCheck;
 
+  // Cloud memory stores only the user's chosen profile/preferences, not GPS or chat transcripts.
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  let cloudUser = null;
+  let cloudSaveTimer = null;
+  let applyingCloudProfile = false;
+  const profileRef = () => doc(db, "myraProfiles", cloudUser.uid);
+  const getLocalProfile = () => ({
+    name: data.name || "",
+    memories: Array.isArray(data.memories) ? data.memories.slice(0, 50) : [],
+    preferredLanguage: data.preferredLanguage || "auto",
+    personality: data.personality || "adaptive",
+    profileUpdatedAt: data.profileUpdatedAt || Date.now()
+  });
+  window.queueMyraCloudSave = function() {
+    if (!cloudUser || applyingCloudProfile) return;
+    clearTimeout(cloudSaveTimer);
+    cloudSaveTimer = setTimeout(async () => {
+      try {
+        await setDoc(profileRef(), getLocalProfile(), {merge:true});
+        const status = document.getElementById("cloudMemoryStatus");
+        if (status) status.textContent = "Online profile synced";
+      } catch (error) {
+        console.warn("MYRA cloud profile save failed:", error);
+        const status = document.getElementById("cloudMemoryStatus");
+        if (status) status.textContent = "Cloud sync unavailable • local memory still works";
+      }
+    }, 900);
+  };
+  window.initializeMyraCloudMemory = async function() {
+    const status = document.getElementById("cloudMemoryStatus");
+    try {
+      const credential = await signInAnonymously(auth);
+      cloudUser = credential.user;
+      const snap = await getDoc(profileRef());
+      if (snap.exists()) {
+        const cloud = snap.data();
+        const localTime = Number(data.profileUpdatedAt || 0);
+        const cloudTime = Number(cloud.profileUpdatedAt || 0);
+        if (cloudTime > localTime) {
+          applyingCloudProfile = true;
+          if (typeof cloud.name === "string") data.name = cloud.name;
+          if (Array.isArray(cloud.memories)) data.memories = cloud.memories.slice(0, 50);
+          if (["auto","en","fr","ar","yo","pcm"].includes(cloud.preferredLanguage)) data.preferredLanguage = cloud.preferredLanguage;
+          if (["adaptive","concise","detailed","friendly","professional"].includes(cloud.personality)) data.personality = cloud.personality;
+          data.profileUpdatedAt = cloudTime;
+          localStorage.setItem("my_ai_assistant_v3", JSON.stringify(data));
+          applyingCloudProfile = false;
+          if (typeof window.refreshMyraAfterCloudLoad === "function") window.refreshMyraAfterCloudLoad();
+        }
+      }
+      // Upload this browser's profile when it is newer, or create the first cloud copy.
+      window.queueMyraCloudSave();
+      if (status) status.textContent = "Online profile connected (this browser)";
+    } catch (error) {
+      console.warn("MYRA cloud memory is not enabled:", error);
+      if (status) status.textContent = "Cloud memory needs Firebase setup • local memory works";
+    }
+  };
+  window.initializeMyraCloudMemory();
 
   // 6. Connect Firebase AI Logic to the configured answer provider
   const ai = getAI(app, {
@@ -1834,6 +2213,7 @@ $("voiceStatus").textContent =
   console.log("Firebase initialized.");
   console.log("App Check initialized.");
   console.log("Answer service initialized.");
+  console.log("Cloud memory connection attempted; availability depends on Firebase Auth and Firestore setup.");
 
 </script>
 
