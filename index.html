@@ -58,10 +58,6 @@ input{background:#f8fafc;color:#111827}
 <button id="stopCar" type="button">🛑 Stop Car</button>
 <button id="showMemory" class="secondary" type="button">🧠 Show Memory</button>
 </div>
-<label class="small" for="voiceLanguage">Voice input language</label>
-<select id="voiceLanguage" style="width:100%;padding:10px;border-radius:9px;background:#f8fafc;color:#111827;font:inherit">
-<option value="en-US">English</option><option value="fr-FR">Français</option><option value="ar-SA">العربية</option>
-</select>
 </section>
 
 <section class="panel">
@@ -133,7 +129,6 @@ let data = {
 let speechOn = true;
 let recognition = null;
 let listening = false;
-let preferredRecognitionLanguage = "en-US";
 let busy = false;
 let activeRequestController = null;
 let requestVersion = 0;
@@ -237,7 +232,7 @@ function say(text, topic = null, question = null, existingBubble = null) {
   speechSynthesis.cancel();
 
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = speechLocale(text);
+  utterance.lang = "en-US";
 
   utterance.onend = () => {
     $("status").textContent = "Ready when you are.";
@@ -253,8 +248,11 @@ function norm(s) {
   return String(s || "")
     .toLowerCase()
     .normalize("NFKC")
+    // MYRA and MIRA are two spellings for the same assistant name.
+    // Canonicalise both before any local intent or greeting matching.
+    .replace(/\b(?:myra|mira)\b/gi, "myra")
     .replace(/[’‘]/g, "'")
-    .replace(/[?!,.;:،؛؟]+/g, " ")
+    .replace(/[?!,.;:]+/g, " ")
     .replace(/\bhowfars?\b/g, "how far")
     .replace(/\b(helo|helllo|heloo)\b/g, "hello")
     .replace(/\b(hii|hiii)\b/g, "hi")
@@ -273,103 +271,6 @@ function norm(s) {
     .replace(/\bdat\b/g, "that")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-/* ---------------- MULTILINGUAL INTENT ENGINE ---------------- */
-
-// This lightweight local layer handles language, greetings, and routing before Gemini.
-// It deliberately does not classify every interrogative (what/how/why) as a search request.
-function detectLanguage(text) {
-  const value = String(text || '');
-  if (/[\u0600-\u06FF]/.test(value)) return 'ar';
-  const t = value.toLowerCase();
-  if (/\b(bonjour|bonsoir|salut|coucou|comment|pourquoi|combien|merci|au revoir|bonne nuit|bonne journée|bonne soiree|je suis|vous êtes|vous etes|je vais|aujourd'hui|aujourd’hui|s'il vous plaît|s il vous plait|est-ce|quelle|quels|avec|dans|pourquoi|parce que)\b/.test(t) || /\b(ça va|ca va)\b/.test(t)) return 'fr';
-  if (/\b(assalamualaikum|as-salamu alaykum|assalamu alaikum|wa alaikum assalam|alhamdulillah|inshallah|jazakallah)\b/.test(t)) return 'ar';
-  return 'en';
-}
-
-function speechLocale(text) {
-  const lang = detectLanguage(text);
-  return lang === 'fr' ? 'fr-FR' : lang === 'ar' ? 'ar-SA' : 'en-NG';
-}
-
-function editDistanceOne(a, b) {
-  if (a === b) return true;
-  if (Math.abs(a.length - b.length) > 1) return false;
-  let i = 0, j = 0, edits = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) { i++; j++; continue; }
-    if (++edits > 1) return false;
-    if (a.length > b.length) i++;
-    else if (b.length > a.length) j++;
-    else { i++; j++; }
-  }
-  if (i < a.length || j < b.length) edits++;
-  return edits <= 1;
-}
-
-function stripWakeName(raw) {
-  const text = String(raw || '').trim();
-  const match = text.match(/^(?:(?:hey|hello|hi)\s+)?([\p{L}]+)(?:[\s,.:;!?-]+|$)(.*)$/iu);
-  if (!match) return { addressed: false, text };
-  const token = match[1].toLowerCase();
-  const isName = ['myra','mira'].includes(token) ||
-    (token.length >= 3 && (editDistanceOne(token, 'myra') || editDistanceOne(token, 'mira')));
-  if (!isName) return { addressed: false, text };
-  return { addressed: true, text: (match[2] || '').trim() };
-}
-
-function greetingIntent(raw) {
-  const original = String(raw || '').trim();
-  const t = norm(original).replace(/\s+(?:myra|mira)$/i, '').replace(/[.!?،؛]+/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!t) return null;
-
-  // Do not swallow a greeting that introduces a substantive request.
-  const hasQuestionOrTask = /\b(what|why|how|when|where|who|which|calculate|solve|explain|tell me|search|find|can you|could you|please help)\b/.test(t);
-  const lang = detectLanguage(original);
-  const arabic = /[\u0600-\u06FF]/.test(original);
-  if (arabic && /^(السلام عليكم|سلام عليكم|مرحبا|أهلا|اهلا|صباح الخير|مساء الخير|كيف حالك|كيفك|أهلا وسهلا)(?:\s+(?:يا\s+)?(?:MYRA|MIRA))?[\s.!؟]*$/iu.test(original)) return {lang:'ar',kind:/السلام عليكم|سلام عليكم/.test(original)?'islamic':'general'};
-  if (/^(assalamualaikum|as salamu alaikum|as-salamu alaykum|assalamu alaikum|salaam alaikum|salam alaikum)(?: myra| mira)?$/.test(t)) return {lang:'ar',kind:'islamic'};
-  if (/^(wa alaikum assalam|wa alaikum salam|walaikum assalam)$/.test(t)) return {lang:'ar',kind:'islamicReply'};
-
-  if (/^(bonjour|bonsoir|salut|coucou|bonne journée|bonne journee|bonne soirée|bonne soiree|bonne nuit|ça va|ca va|comment ça va|comment ca va|comment allez vous|comment vas tu|comment vas-tu|ravi de vous voir|heureux de vous voir|enchanté|enchantée)$/.test(t)) return {lang:'fr',kind:/bonne nuit/.test(t)?'night':'general'};
-  if (/^(hello|hi|hey|hiya|howdy|good morning|good afternoon|good evening|good night|what'?s up|what'?s new(?: with you)?|sup|how are you|how are you doing|how have you been|how'?s it going|how'?s life|how is life|how'?s your day going|how is your day going|how are things going|nice to meet you|pleased to meet you|pleasure meeting you|good to see you|good to see you again|great to see you|long time no see|how is everything|how's everything|hows everything|how are things|greetings|hope you are well|hope this finds you well|hope your day is going well|hope all is well)$/.test(t)) return {lang:'en',kind:/good night/.test(t)?'night':/how are you|how have you|how.s it going/.test(t)?'howareyou':'general'};
-  if (/^(how far|how far na|how you dey|how body|how market|wetin dey|wetin dey sup|wetin sup|you good|you dey alright|how things dey|bawo ni|e kaaro|e kaasan|e kurole|eku abo|kedu|sannu)$/.test(t)) return {lang:'en',kind:'pidgin'};
-  if (/^(how (?:far|you dey|una dey|body|market|things dey|your side|your people|your family)|wetin dey(?: happen| sup| occur)?|you don chop|bawo ni|e kaaro|e kaasan|e kurole|eku abo|kedu|sannu)(?: today| o| na| now)?$/.test(t)) return {lang:'en',kind:'pidgin'};
-  if (/^(كيف الحال|كيف حالك|كيفك|أهلا وسهلا|أهلًا وسهلًا)$/.test(original)) return {lang:'ar',kind:'general'};
-
-  // Broader conversational openers that are greetings even when phrased unusually.
-  if (/^(good to hear from you|glad to see you|great seeing you|good seeing you|pleasure to meet|pleasure meeting|pleased to meet|wishing you|hope (?:you|your|all)|trust (?:you|your)|have a (?:great|nice|wonderful|lovely) (?:day|morning|evening|weekend)|how (?:are you|have you been|is life|is everything|are things|is your day|is your family|is everyone|is it going)|what'?s new(?: with you)?|long time no see)(?:\b.*)?$/.test(t) && t.length < 150) return {lang,kind:/how (?:are you|have you been|is life|is everything|are things|is your day|is your family|is everyone|is it going)/.test(t)?'howareyou':'general'};
-  if (arabic && /^(السلام عليكم|سلام عليكم|مرحبا|أهلا|اهلا|صباح الخير|مساء الخير)(?:[،, ]+(?:كيف حالك|كيفك|كيف الحال))?[\s.!؟]*$/u.test(original)) return {lang:'ar',kind:/السلام عليكم|سلام عليكم/.test(original)?'islamic':'general'};
-
-  // Flexible greetings: common greeting/opening words with no actual task/question.
-  if (!hasQuestionOrTask && /^(hey|hello|hi|greetings|salut|bonjour|bonsoir|مرحبا|أهلا|السلام عليكم)\b/.test(t)) return {lang,kind:'general'};
-  if (!hasQuestionOrTask && /^(good|great|happy)\s+(morning|afternoon|evening|day|weekend)\b/.test(t)) return {lang:'en',kind:'general'};
-  if (!hasQuestionOrTask && /^(hope|trust)\s+(you|all|everything|your day|your week|you are having)\b/.test(t) && t.length < 140) return {lang,kind:'general'};
-  return null;
-}
-
-function greetingReply(intent) {
-  if (intent.lang === 'fr') return intent.kind === 'night' ? 'Bonne nuit ! Reposez-vous bien. Comment puis-je vous aider ?' : 'Bonjour ! Ravi de vous retrouver. Comment puis-je vous aider aujourd’hui ?';
-  if (intent.lang === 'ar') {
-    if (intent.kind === 'islamic') return 'وعليكم السلام ورحمة الله وبركاته. أهلاً بك! كيف يمكنني مساعدتك؟';
-    if (intent.kind === 'islamicReply') return 'أهلاً بك! كيف يمكنني مساعدتك اليوم؟';
-    return 'مرحباً! كيف يمكنني مساعدتك اليوم؟';
-  }
-  if (intent.kind === 'night') return 'Good night! Rest well. What can I help you with?';
-  if (intent.kind === 'howareyou') return "I'm doing well, thank you for asking. How can I help you today?";
-  if (intent.kind === 'pidgin') return 'I dey fine, thank you! How you dey? Wetin we go do today?';
-  return 'Hello! Good to hear from you. What can I help you with?';
-}
-
-function explicitResearchIntent(text) {
-  const t = String(text || '').toLowerCase();
-  if (/[\u0600-\u06FF]/.test(t) && /(ابحث|ويكيبيديا|الإنترنت)/.test(t)) return true;
-  return /\b(search (the )?(web|internet|online|wikipedia)|search for|look (this|it|that) up online|look up (online|on wikipedia)|look up|find (online|on the web|on wikipedia)|research (online|the web|this online)|check (online|the internet|wikipedia)|use wikipedia|search wikipedia|online research|sur internet|recherch(e|er) (sur )?(internet|le web)|cherche (sur )?(internet|wikipedia)|fais des recherches|ابحث (على|في) الإنترنت|ابحث في ويكيبيديا|ابحث عبر الإنترنت)\b/i.test(t);
-}
-
-function researchQuery(text) {
-  return String(text || '').replace(/^\s*(?:please\s+)?(?:search(?:\s+(?:the\s+)?(?:web|internet|online|wikipedia)|\s+for)?|look\s+(?:this|it|that)\s+up\s+online|look\s+up|research(?:\s+(?:online|sur internet))?|find\s+(?:online\s+)?|check\s+(?:online\s+)?|use\s+wikipedia\s+for|recherche(?:r)?\s+sur\s+(?:internet|le web)|cherche\s+sur\s+(?:internet|wikipedia)|fais\s+des\s+recherches)\s*/i, '').replace(/^\s*(?:for|about|on|sur|pour|عن|حول|في|من فضلك)\s+/i, '').replace(/^ابحث(?:\s+(?:على|في|عبر))?\s*(?:الإنترنت|ويكيبيديا)?\s*(?:عن|حول)?\s*/u, '').replace(/^[\s:;,.-]+|[\s:;,.-]+$/g, '').trim() || String(text || '').trim();
 }
 
 /* ---------------- PROJECT IDENTITY ---------------- */
@@ -490,9 +391,9 @@ function identityReply(intent) {
     case "dates":
       return "The project started on " + p.startDate + " and was officially launched on " + p.launchDate + ".";
     case "capabilities":
-      return "I'm " + p.assistantName + ". I can chat and answer questions through the connected AI service, search Wikipedia when the user explicitly requests online research, handle supported greetings, calculate mathematics, remember details you choose to save in this browser, respond by voice where your browser supports it, and run car-command simulations. The car is simulation-only; no ESP32 or physical motors are connected.";
+      return "I'm " + p.assistantName + ". I can chat and answer questions through the connected AI service, use a limited Wikipedia information fallback, handle supported greetings, calculate mathematics, remember details you choose to save in this browser, respond by voice where your browser supports it, and run car-command simulations. The car is simulation-only; no ESP32 or physical motors are connected.";
     case "product":
-      return p.product + " is a MUJCODING project developed by " + p.founder + ". Its assistant is called " + p.assistantName + ". The current version includes conversation, voice features, browser-based memory, mathematics, explicit Wikipedia research, and car simulation.";
+      return p.product + " is a MUJCODING project developed by " + p.founder + ". Its assistant is called " + p.assistantName + ". The current version includes conversation, voice features, browser-based memory, mathematics, limited Wikipedia fallback, and car simulation.";
     default:
       return null;
   }
@@ -796,7 +697,7 @@ function mathTokens(raw) {
     const rest = s.slice(i);
     const num = rest.match(/^(?:\d+(?:\.\d*)?|\.\d+)/);
     if (num) { tokens.push(num[0]); i += num[0].length; continue; }
-    const fn = names.find(n => new RegExp("^" + n + "\\b").test(rest));
+    const fn = names.find(n => new RegExp("^" + n + "\b").test(rest));
     if (fn) { tokens.push(fn); i += fn.length; continue; }
     const constant = rest.match(/^(pi|e)\b/);
     if (constant) { tokens.push(constant[1]); i += constant[1].length; continue; }
@@ -899,14 +800,14 @@ function calc(raw) {
 /* ---------------- FOLLOW-UP QUESTIONS ---------------- */
 
 function incomplete(text) {
-  // Short follow-ups in English, French and Arabic inherit the active topic.
-  return /^(why|why so|why is that|how so|how come|how does that work|how much|how many|how long|what about(?: it| that| this| them)?|and then|then what|what next|where|when|which one|tell me more|more details|explain more|can you explain|what does that mean|what do you mean|is that true|really|how|pourquoi|et pourquoi|comment|comment ça marche|comment ca marche|et comment|combien|et combien|et alors|et ensuite|et après|et apres|qu'en est il|qu'en est-il|et ça|et ca|explique davantage|explique plus|plus de détails|plus de details|c'est vrai|vraiment|où|ou|quand|lequel|laquelle|lesquels|lesquelles|لماذا|كيف|كيف يعمل|كيف يعمل ذلك|كم|وماذا عن ذلك|ماذا عن ذلك|ماذا بعد|ثم ماذا|اشرح أكثر|اشرح اكثر|هل هذا صحيح|حقا|أين|متى)$/.test(String(text || '').trim().toLowerCase());
+  // Short follow-ups rely on the previous topic rather than standing alone.
+  return /^(why|why so|why is that|how so|how come|how does that work|how much|how many|how long|what about(?: it| that| this| them)?|and then|then what|what next|where|when|which one|tell me more|more details|explain more|can you explain|what does that mean|what do you mean|is that true|really|how)$/.test(text);
 }
 
 /* ---------------- WIKIPEDIA SEARCH ---------------- */
 
 function wikiTerms(text) {
-  return norm(text).replace(/\b(the|a|an|is|are|was|were|of|for|to|in|on|who|what|when|where|why|how|about|please|search|online|wikipedia|internet|look|up)\b/g, " ")
+  return norm(text).replace(/\b(the|a|an|is|are|was|were|of|for|to|in|on|who|what|when|where|why|how)\b/g, " ")
     .replace(/\s+/g, " ").trim().split(" ").filter(x => x.length > 2);
 }
 
@@ -938,6 +839,16 @@ async function wiki(query, signal) {
     return page && page.extract ? { title: page.title, text: page.extract, score: candidate.score } : null;
   }));
   return pages.filter(Boolean).sort((x, y) => y.score - x.score)[0] || null;
+}
+
+function needsWikiFallback(answer) {
+  return /\b(i do not know|i don't know|not sure|cannot confirm|can't confirm|no reliable information|unable to answer|i cannot answer)\b/i.test(answer || "");
+}
+
+function isLikelyKnowledgeQuestion(text) {
+  const t = norm(text);
+  return /\b(who|what|when|where|why|how|which|whose|whom|define|explain|meaning|capital|population|history|current|latest|today|score|standings|table|fixtures|results|price|news)\b/i.test(t)
+    || /[?]$/.test(String(text || "").trim());
 }
 
 /* ---------------- AI ERROR HANDLING ---------------- */
@@ -1073,6 +984,21 @@ function pauseNotice(pause) {
     "the car simulation, and available information search.";
 }
 
+function canUseWikiAfterError(errorType) {
+  return ["daily", "rate", "temporary", "network", "unknown", "empty"].includes(errorType);
+}
+
+function shouldTryWikipedia(text) {
+  const t = String(text || "").trim();
+  if (!t) return false;
+  if (/^(write|draft|compose|create|make me|generate)\b/i.test(t) &&
+      !/\b(what is|who is|when|where|why|how|which|explain|define)\b/i.test(t)) {
+    return false;
+  }
+  return /[?]$|\b(who|what|when|where|why|how|which|whose|whom|define|explain|meaning|history|capital|population|current|latest|today|score|scores|table|standings|fixtures|results|price|news|information|tell me about|search for|find out)\b/i.test(t)
+    || isLikelyKnowledgeQuestion(t);
+}
+
 function isLiveDataQuestion(text) {
   const liveTiming = /\b(current|live|latest|today|right now|this week|this season)\b/i.test(text);
   const sportsData = /\b(premier league|epl|football|soccer|match|matches|score|scores|standings|table|fixtures|results)\b/i.test(text);
@@ -1087,7 +1013,7 @@ function isLiveDataQuestion(text) {
 */
 function smallTalkReply(text) {
   const phrase = text.replace(/\s+bro$/, "");
-  const complimentPhrase = phrase.replace(/\bmira\b/g, " ").replace(/\s+/g, " ").trim();
+  const complimentPhrase = phrase.replace(/\bmyra\b/g, " ").replace(/\s+/g, " ").trim();
 
   if (/^(that's|thats) a great idea i like your thinking$/.test(complimentPhrase)) {
     return "Thank you! I'm glad you liked my idea. I'm always here to help you explore useful ideas.";
@@ -1281,12 +1207,10 @@ const AI_CORE_INSTRUCTIONS = [
   "Understand standard English, Nigerian English, Nigerian Pidgin, common Nigerian slang, code-switching, informal speech, typos, speech-to-text mistakes, and unfamiliar ways of expressing the same idea.",
   "Interpret what the user means from the full sentence and conversation context. Do not depend on a fixed slang dictionary or require exact wording. Treat phrases such as made, created, built, developed, designed, and programmed as related meanings when the context supports it.",
   "If the user writes in Nigerian Pidgin or Nigerian slang, understand it respectfully and reply naturally in a matching style when appropriate. If the user writes in standard English, reply in clear standard English. Do not force slang or exaggerate an accent.",
-  "Understand English, French and Arabic. Reply in the language used by the user; for mixed-language messages, use the dominant language. Preserve Arabic script when the user writes Arabic script.",
   "Use recent conversation context to understand short follow-ups such as 'why?', 'how much?', 'what about that?', or 'tell me more'. Do not invent what an unclear follow-up refers to; ask a brief clarifying question when needed.",
-  "Do not claim to have searched the internet or Wikipedia unless the user explicitly requested online research and the app actually performed that search.",
   "Answer the exact question, reason carefully, explain important steps when useful, and distinguish confirmed facts from estimates or opinions. Do not make up facts, sources, actions, or capabilities.",
   "The car is simulation-only; no ESP32 or physical motors are connected. Never claim to control real motors.",
-  "Do not claim to have searched the general web or social media. Those general web and social-media search integrations are not connected. Wikipedia search is available only when the user explicitly requests online research. Be honest about information that may be outdated or unverified."
+  "Do not claim to have searched the general web or social media. Those search integrations are not connected yet. Wikipedia is currently only a limited fallback source when the app invokes it. Be honest about information that may be outdated or unverified."
 ].join(" ");
 
 async function handle(raw) {
@@ -1303,16 +1227,16 @@ async function handle(raw) {
 
   $("message").value = "";
 
-  // Flexible wake-name handling: MYRA, MIRA, case changes and one-character typos.
-  const wake = stripWakeName(raw);
-  if (wake.addressed) {
-    if (!wake.text) {
-      const addressedGreeting = greetingIntent(raw);
-      if (addressedGreeting) say(greetingReply(addressedGreeting));
-      else say("Yes, I'm listening. What would you like to know?");
+  // Wake-name support: MYRA and MIRA are aliases for the same assistant.
+  // Accept either spelling, any capitalisation, and common greeting prefixes.
+  const wakeMatch = raw.match(/^\s*(?:(?:hey|hello|hi)[,\s]+)?(?:myra|mira)\b[\s,.:;!?-]*(.*)$/i);
+  if (wakeMatch) {
+    const afterWakeName = wakeMatch[1].trim();
+    if (!afterWakeName) {
+      say("Yes, I'm listening. What would you like to know?");
       return;
     }
-    raw = wake.text;
+    raw = afterWakeName;
   }
 
   const t = norm(raw);
@@ -1417,10 +1341,37 @@ async function handle(raw) {
     return;
   }
 
-  /* Multilingual greeting intent: local, context-safe, and never sent to Gemini. */
-  const greeting = greetingIntent(raw);
-  if (greeting) {
-    say(greetingReply(greeting));
+  /* Fast greetings: handled locally without calling Gemini. */
+  const greetingText = t.replace(/\bmyra\b/g, " ").replace(/\s+/g, " ").trim();
+  const greetingPatterns = [
+    /^(hello|hello there|hi|hi there|hey|hey there|hiya|howdy)( bro)?$/,
+    /^(good morning|good afternoon|good evening|good night)( bro)?$/,
+    /^(how far|how far na|how far o|how far now|how far my guy|my guy how far|oga how far|boss how far|how you dey|how you dey today|how una dey|how una|una dey alright|una good|you dey|you dey okay|you dey alright|you dey fine|you good|how body|how body today|how market|how market today|how things|how things dey|how things for your side|how your side|how your end|how your area|how your house|how your people|how family|how your family|how work|how business|how hustle|how town|any gist|wetin dey happen|wetin dey happen na|wetin dey|wetin dey sup|wetin sup|wetin dey occur|wetin dey go on|how e be|how e dey go|you don chop|hope say you dey fine|hope say you dey okay|hope say all dey well|all dey|everything dey alright)( bro)?$/,
+    /^(how are you|how are you doing|how have you been|how is it going|hows it going|how s it going|whats up|what s up|sup|what is happening|how do you do|how is life|how is everything|how are things|long time no see|nice to meet you|good to see you)( bro)?$/,
+    /^(bawo ni|e kaaro|e kaasan|e kurole|eku abo|eku ile|kedu|ndewo|sannu|ina kwana|ya gida|sannu da zuwa|salaam|as salamu alaikum|assalamu alaikum|wa alaikum assalam|hola|buenos dias|buenas tardes|buenas noches|bonjour|bonsoir|salut|namaste|namaskar|ciao|gday|howdy|shalom|merhaba|konnichiwa|annyeong|sawubona)$/
+  ];
+
+  if (greetingPatterns.some(pattern => pattern.test(greetingText))) {
+    const isNigerianGreeting =
+      /^(how far|how far na|how far o|how far now|how far my guy|my guy how far|oga how far|boss how far|how you dey|how you dey today|how una dey|how una|una dey alright|una good|you dey|you dey okay|you dey alright|you dey fine|you good|how body|how body today|how market|how market today|how things|how things dey|how things for your side|how your side|how your end|how your area|how your house|how your people|how family|how your family|how work|how business|how hustle|how town|any gist|wetin dey happen|wetin dey happen na|wetin dey|wetin dey sup|wetin sup|wetin dey occur|wetin dey go on|how e be|how e dey go|you don chop|hope say you dey fine|hope say you dey okay|hope say all dey well|all dey|everything dey alright)( bro)?$/.test(greetingText);
+
+    const isHowAreYou =
+      /^(how are you|how are you doing|how have you been|how is it going|hows it going|how s it going|how do you do)( bro)?$/.test(greetingText);
+
+    const isGoodNight = /^good night( bro)?$/.test(greetingText);
+
+    if (isGoodNight) {
+      say("Good night" + (data.name ? ", " + data.name : ", bro") + ". Rest well. What can I help you with before you go?");
+    } else if (isNigerianGreeting) {
+      say(
+        (data.name ? "How far, " + data.name : "How far, bro") +
+        "? I dey fine, thank you. Wetin you want make we do?"
+      );
+    } else if (isHowAreYou) {
+      say("I'm doing well, thank you for asking" + (data.name ? ", " + data.name : "") + ". How can I help you today?");
+    } else {
+      say("Hello" + (data.name ? ", " + data.name : ", bro") + "! Good to hear from you. What can I help you with?");
+    }
     return;
   }
 
@@ -1486,38 +1437,45 @@ async function handle(raw) {
   data.lastQuestion = raw;
   save();
 
-  // Explicit online research goes directly to Wikipedia; ordinary questions go to Gemini.
-  if (explicitResearchIntent(query)) {
-    busy = true;
-    const thisRequest = requestVersion;
-    const requestController = new AbortController();
-    activeRequestController = requestController;
-    const progressBubble = createProgressBubble("Searching Wikipedia…");
-    $("status").textContent = "Searching…";
-    try {
-      const result = await wiki(researchQuery(query), requestController.signal);
-      if (thisRequest !== requestVersion) return;
-      if (result && result.text) {
-        const sourceUrl = "https://en.wikipedia.org/wiki/" + encodeURIComponent(result.title.replace(/ /g, "_"));
-        say("I found this information: " + result.title + "\n\n" + result.text + "\n\nSource: Wikipedia\n" + sourceUrl, query, raw, progressBubble);
-      } else {
-        say("I couldn't find a sufficiently relevant Wikipedia article. Try a more specific search phrase.", query, raw, progressBubble);
-      }
-    } catch (error) {
-      if (thisRequest === requestVersion && error.name !== "AbortError") say("I couldn't complete the Wikipedia search. Please check your connection and try again.", query, raw, progressBubble);
-    } finally {
-      if (activeRequestController === requestController) {
-        activeRequestController = null;
-        busy = false;
-        $("status").textContent = "Ready when you are.";
-      }
-    }
-    return;
-  }
-
   // Local commands above remain available while a saved AI pause is active.
   const savedPause = getAIPause();
   if (savedPause) {
+    if (canUseWikiAfterError(savedPause.reason) && shouldTryWikipedia(query)) {
+      busy = true;
+      $("status").textContent = "Searching…";
+      const thisRequest = requestVersion;
+      const requestController = new AbortController();
+      activeRequestController = requestController;
+      const progressBubble = createProgressBubble("Searching…");
+      try {
+        const result = await wiki(query, requestController.signal);
+        if (thisRequest !== requestVersion) return;
+        if (result && result.text) {
+          if (isLiveDataQuestion(query)) {
+            say("I found related background information, but this source cannot verify live scores or current standings. A live sports-data search is needed for that.", query, raw, progressBubble);
+          } else {
+            const sourceUrl = "https://en.wikipedia.org/wiki/" + encodeURIComponent(result.title.replace(/ /g, "_"));
+            say("I found this information:\n\n" + result.title + "\n" + result.text +
+              "\n\nSource: Wikipedia\n" + sourceUrl, query, raw, progressBubble);
+          }
+          return;
+        }
+      } catch (wikiError) {
+        console.warn("Information search fallback failed:", wikiError);
+      } finally {
+        if (activeRequestController === requestController) {
+          activeRequestController = null;
+          busy = false;
+          $("status").textContent = "Ready when you are.";
+        }
+      }
+      if (thisRequest !== requestVersion) return;
+      if (progressBubble.parentNode) progressBubble.remove();
+      if (isLiveDataQuestion(query)) {
+        say("I can't verify the current Premier League table, scores, or fixtures from the sources currently connected. A live sports-data search is needed for up-to-date results.", query, raw);
+        return;
+      }
+    }
     say(pauseNotice(savedPause));
     return;
   }
@@ -1565,7 +1523,7 @@ async function handle(raw) {
     $("chat").scrollTop = $("chat").scrollHeight;
     $("status").textContent = "Thinking…";
 
-    // Gemini streams its answer into the message bubble.
+    // Gemini alone streams into the message bubble. Wikipedia is displayed when complete.
     const reply = await window.askGemini(prompt, partialText => {
       if (thisRequest !== requestVersion) return;
       const target = streamingBubble.querySelector(".assistant-text");
@@ -1579,6 +1537,22 @@ async function handle(raw) {
 
     if (!incomplete(t)) data.topic = raw;
     data.lastQuestion = raw;
+    if (needsWikiFallback(reply) && shouldTryWikipedia(query)) {
+      $("status").textContent = "Searching…";
+      updateProgressBubble(streamingBubble, "Searching…");
+      const result = await wiki(query, requestController.signal);
+      if (thisRequest !== requestVersion) return;
+      if (result && result.text) {
+        if (isLiveDataQuestion(query)) {
+          say("I found related background information, but this source cannot verify live scores or current standings. A live sports-data search is needed for that.", query, raw, streamingBubble);
+        } else {
+          const sourceUrl = "https://en.wikipedia.org/wiki/" + encodeURIComponent(result.title.replace(/ /g, "_"));
+          say("I found this information: " + result.title + "\n\n" + result.text +
+            "\n\nSource: Wikipedia\n" + sourceUrl, query, raw, streamingBubble);
+        }
+        return;
+      }
+    }
     say(reply.trim(), query, raw, streamingBubble);
   } catch (error) {
     if (thisRequest !== requestVersion) return;
@@ -1597,7 +1571,31 @@ async function handle(raw) {
       pause = { until, reason: failure.type };
     }
 
-    // Wikipedia is not an automatic fallback; it runs only for explicit research requests.
+    // Automatically try the available factual source after recoverable answer-service failures.
+    if (shouldTryWikipedia(query) && canUseWikiAfterError(failure.type)) {
+      $("status").textContent = "Searching…";
+      if (!streamingBubble || !streamingBubble.parentNode) {
+        streamingBubble = createProgressBubble("Searching…");
+      } else {
+        updateProgressBubble(streamingBubble, "Searching…");
+      }
+      try {
+        const result = await wiki(query, requestController.signal);
+        if (thisRequest !== requestVersion) return;
+        if (result && result.text) {
+          if (isLiveDataQuestion(query)) {
+            say("I found related background information, but this source cannot verify live scores or current standings. A live sports-data search is needed for that.", query, raw, streamingBubble);
+          } else {
+            const sourceUrl = "https://en.wikipedia.org/wiki/" + encodeURIComponent(result.title.replace(/ /g, "_"));
+            say("I found this information:\n\n" + result.title + "\n" + result.text +
+              "\n\nSource: Wikipedia\n" + sourceUrl, query, raw, streamingBubble);
+          }
+          return;
+        }
+      } catch (wikiError) {
+        console.warn("Information search fallback failed:", wikiError);
+      }
+    }
 
     if (isLiveDataQuestion(query)) {
       say("I can't verify the current Premier League table, scores, or fixtures from the sources currently connected. A live sports-data search is needed for up-to-date results.", query, raw, streamingBubble);
@@ -1654,8 +1652,7 @@ $("listen").addEventListener("click", () => {
   if (window.speechSynthesis) speechSynthesis.cancel();
 
   recognition = new SpeechRecognitionAPI();
-  preferredRecognitionLanguage = $("voiceLanguage").value || preferredRecognitionLanguage;
-  recognition.lang = preferredRecognitionLanguage;
+  recognition.lang = "en-US";
   recognition.continuous = false;
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
@@ -1667,10 +1664,9 @@ $("listen").addEventListener("click", () => {
   };
 
   recognition.onresult = event => {
-    const transcript = event.results[0][0].transcript;
     listening = false;
     $("voiceStatus").textContent = "Voice: ready";
-    handle(transcript);
+    handle(event.results[0][0].transcript);
   };
 
   recognition.onerror = event => {
@@ -1811,7 +1807,7 @@ $("voiceStatus").textContent =
 
 
   // 8. Make the answer service available to your existing assistant.
-  // Gemini answers stream. Wikipedia is used only for explicit research requests.
+  // AI answers stream; Wikipedia fallback results are displayed when complete.
   window.askGemini = async function(prompt, onChunk, signal) {
     try {
       const result = await model.generateContentStream(prompt);
