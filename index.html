@@ -469,11 +469,19 @@ function memoryCommand(raw) {
     return "Okay bro, I'll remember this: " + match[1];
   }
 
-  match = original.match(/^my name is\s+(.{1,50})$/i);
+  // Supports "My name is Mujahid" and "My name is Mujahid. What's your name?"
+  match = original.match(
+    /^my name is\s+([^.!?]{1,50}?)(?:[.!?]\s*(what(?:'s| is) your name)\??)?[.!?]*$/i
+  );
 
   if (match) {
     data.name = match[1].trim();
     remember("The user's name is " + data.name);
+
+    if (match[2]) {
+      return "Nice to meet you, " + data.name +
+        ". I'm MIRA, your AI Car Assistant, developed by MUJCODING. I'll remember your name on this device.";
+    }
 
     return "Nice to meet you, " + data.name +
       ". I'll remember your name on this device.";
@@ -962,11 +970,11 @@ function pauseNotice(pause) {
     const resetTime = new Intl.DateTimeFormat("en-NG", {
       timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", hour12: true
     }).format(new Date(pause.until));
-    return "Gemini's daily request allowance appears to have been reached. The expected reset is around " +
-      resetTime + " Nigeria time on " + resetDate + ". This is a provider usage limit, not a car-control problem.\n\n" +
-      "Until then, you can still use MIRA's greetings, mathematics, saved memory, voice features supported by your browser, " +
-      "car simulation, and available Wikipedia information search. Please try Gemini again after the expected reset; " +
-      "the provider may take a little longer to restore access.";
+    return "MIRA's online answering service has temporarily reached its usage limit. It is expected to become available again around " +
+      resetTime + " Nigeria time on " + resetDate + ".\\n\\n" +
+      "Until then, you can still use MIRA's greetings, mathematics, saved memory, browser-supported voice features, " +
+      "car simulation, and available Wikipedia information search. Please try the online answering service again after the expected reset; " +
+      "access may take a little longer to return.";
   }
   return "My answer service is temporarily unavailable. Please try again shortly. " +
     "You can still use mathematics, greetings, saved memory, supported voice features, " +
@@ -1002,6 +1010,11 @@ function isLiveDataQuestion(text) {
 */
 function smallTalkReply(text) {
   const phrase = text.replace(/\s+bro$/, "");
+  const complimentPhrase = phrase.replace(/\bmira\b/g, " ").replace(/\s+/g, " ").trim();
+
+  if (/^(that's|thats) a great idea i like your thinking$/.test(complimentPhrase)) {
+    return "Thank you! I'm glad you liked my idea. I'm always here to help you explore useful ideas.";
+  }
 
   const groups = [
     {
