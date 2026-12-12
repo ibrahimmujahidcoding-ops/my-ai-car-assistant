@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
 <title>MYRA — My AI Car Assistant</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
 <style>
 *{box-sizing:border-box}
@@ -43,7 +45,11 @@ input{background:#f8fafc;color:#111827}
 .v2-status{font-size:13px;color:#cbd5e1}
 .v2-log{max-height:130px;overflow:auto;font-size:13px;color:#cbd5e1;white-space:pre-wrap}
 select{width:100%;padding:11px;border:0;border-radius:9px;background:#f8fafc;color:#111827;font:inherit;margin:5px 0}
-#liveMap{width:100%;height:280px;border:0;border-radius:12px;background:#0f172a}
+#liveMap{width:100%;height:300px;border:0;border-radius:12px;background:#0f172a}
+.voice-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.voice-actions button{margin:0}
+#previewVoice{background:#60a5fa;color:#082f49}
+.map-layer-row{display:grid;grid-template-columns:1fr;gap:5px}
 .gps-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .gps-actions button{margin:0}
 .gps-readout{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;font-size:13px;overflow-wrap:anywhere}
@@ -143,6 +149,16 @@ select{width:100%;padding:11px;border:0;border-radius:9px;background:#f8fafc;col
   <option value="yo">Yoruba</option>
   <option value="pcm">Nigerian Pidgin</option>
 </select>
+<label for="voicePreference" class="small">MYRA speaking voice</label>
+<select id="voicePreference">
+  <option value="male">Male voice (default)</option>
+  <option value="female">Female voice</option>
+  <option value="ai">AI voice (online service required)</option>
+</select>
+<div class="voice-actions">
+  <button id="previewVoice" type="button">▶ Preview voice</button>
+</div>
+<p id="voicePreferenceStatus" class="small">Male voice is the default. Actual voices depend on the voices installed on this device.</p>
 <label for="personalityPreference" class="small">Conversation style</label>
 <select id="personalityPreference">
   <option value="adaptive">Adaptive and natural</option>
@@ -166,8 +182,14 @@ select{width:100%;padding:11px;border:0;border-radius:9px;background:#f8fafc;col
   <div><strong>Accuracy:</strong> <span id="gpsAccuracy">—</span></div>
   <div><strong>Last update:</strong> <span id="gpsUpdated">—</span></div>
 </div>
-<iframe id="liveMap" title="OpenStreetMap live location map" loading="lazy" referrerpolicy="no-referrer" src="about:blank"></iframe>
-<p class="small">Your browser provides the GPS position. The map is supplied by OpenStreetMap. Location is not saved to MYRA memory or uploaded to Firebase. OpenStreetMap receives the map request needed to display your position. Live GPS requires HTTPS and your permission. This is a live position display, not turn-by-turn navigation.</p>
+<label for="mapLayerPreference" class="small">Map appearance</label>
+<select id="mapLayerPreference">
+  <option value="satellite">Satellite imagery (default)</option>
+  <option value="standard">Standard street map</option>
+  <option value="terrain">Terrain</option>
+</select>
+<div id="liveMap" role="application" aria-label="Live GPS map"></div>
+<p class="small">Your phone provides the GPS position. Satellite imagery is supplied by Esri; standard and terrain layers use their respective map providers. Map providers receive tile requests to display the map. Location is not saved to MYRA memory or uploaded to Firebase. Live GPS requires HTTPS and your permission. This is a live position display, not turn-by-turn navigation. Map imagery may be older than today's date.</p>
 <a id="openMapLink" class="small" href="https://www.openstreetmap.org/" target="_blank" rel="noopener">Open map</a>
 </section>
 
@@ -206,6 +228,8 @@ let data = {
   language: "en",
   preferredLanguage: "auto",
   personality: "adaptive",
+  voicePreference: "male",
+  mapLayerPreference: "satellite",
   commandLog: []
 };
 
@@ -230,6 +254,8 @@ function load() {
     if (!Array.isArray(data.commandLog)) data.commandLog = [];
     if (!data.preferredLanguage) data.preferredLanguage = "auto";
     if (!data.personality) data.personality = "adaptive";
+    if (!data.voicePreference) data.voicePreference = "male";
+    if (!data.mapLayerPreference) data.mapLayerPreference = "satellite";
     if (!data.language) data.language = "en";
 
     $("memoryStatus").textContent = "Memory: on";
@@ -298,6 +324,73 @@ function updateProgressBubble(box, text) {
   $("chat").scrollTop = $("chat").scrollHeight;
 }
 
+/* ---------------- NATURAL SPEECH OUTPUT ---------------- */
+function cleanTextForSpeech(value) {
+  let text = String(value == null ? "" : value);
+  // Remove fenced-code wrappers but keep the actual content if it is meaningful.
+  text = text.replace(/```[\w-]*\s*([\s\S]*?)```/g, "$1");
+  // Markdown links become their readable label; images are not spoken.
+  text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1");
+  text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, "$1");
+  // Headings, quotes, bullets and ordered-list markers are formatting, not words.
+  text = text.replace(/^\s{0,3}#{1,6}\s*/gm, "");
+  text = text.replace(/^\s*>+\s?/gm, "");
+  text = text.replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+)/gm, "");
+  // Strip stray formatting-only prefixes sometimes emitted by AI models, e.g. "# . *".
+  text = text.replace(/^\s*(?:[#.*_~]\s*){1,6}/gm, "");
+  // Markdown emphasis and strike-through delimiters should never be vocalized.
+  text = text.replace(/\*\*(.*?)\*\*/gs, "$1").replace(/__(.*?)__/gs, "$1");
+  text = text.replace(/\*(.*?)\*/gs, "$1").replace(/_(.*?)_/gs, "$1");
+  text = text.replace(/~~(.*?)~~/gs, "$1");
+  text = text.replace(/`([^`]+)`/g, "$1");
+  // Table separators and decorative horizontal rules are layout only.
+  text = text.replace(/^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/gm, "");
+  text = text.replace(/\|/g, ", ");
+  text = text.replace(/^\s*[-_*]{3,}\s*$/gm, "");
+  // Common decorative glyphs; preserve mathematical operators and numeric punctuation.
+  text = text.replace(/[🔹🔸▪▫◾◽⭐✨👉📌📍✅❌⚠️➡️⬅️⬆️⬇️🟢🔴]/gu, " ");
+  text = text.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n");
+  return text.trim();
+}
+
+let cachedSpeechVoices = [];
+function refreshSpeechVoices() {
+  if (!window.speechSynthesis) return;
+  cachedSpeechVoices = speechSynthesis.getVoices() || [];
+  updateVoicePreferenceStatus();
+}
+function chooseMyraVoice(locale, preference) {
+  if (!window.speechSynthesis) return null;
+  const voices = cachedSpeechVoices.length ? cachedSpeechVoices : speechSynthesis.getVoices();
+  if (!voices.length) return null;
+  const base = String(locale || "en").split("-")[0].toLowerCase();
+  const matching = voices.filter(v => String(v.lang || "").toLowerCase().startsWith(base));
+  const pool = matching.length ? matching : voices;
+  if (preference === "female" || preference === "male") {
+    const words = preference === "female" ? /female|woman|zira|susan|samantha|karen|victoria|aria|jenny|libby|natasha/i : /male|man|david|mark|guy|daniel|james|ryan|george|thomas|alex/i;
+    const identified = pool.find(v => words.test(v.name || ""));
+    if (identified) return identified;
+  }
+  // If a device does not label voice gender, use its best locale match as a graceful fallback.
+  return pool.find(v => v.default) || pool[0] || null;
+}
+function updateVoicePreferenceStatus() {
+  const status = $("voicePreferenceStatus");
+  if (!status) return;
+  const locale = getSpeechLocale(data.language || "en");
+  const chosen = chooseMyraVoice(locale, data.voicePreference === "female" ? "female" : "male");
+  const voiceCount = cachedSpeechVoices.length;
+  if (data.voicePreference === "ai") {
+    status.textContent = "AI voice is selected, but its online voice service has not been connected. Device speech is used as a temporary fallback.";
+  } else if (!voiceCount) {
+    status.textContent = "Waiting for voices provided by your phone or browser. The default preference is " + data.voicePreference + ".";
+  } else if (chosen) {
+    status.textContent = "Selected " + data.voicePreference + " preference. Available device voice: " + chosen.name + " (" + chosen.lang + ").";
+  } else {
+    status.textContent = "No clearly labelled " + data.voicePreference + " voice was found for " + locale + ". MYRA will use the closest available device voice.";
+  }
+}
+
 function say(text, topic = null, question = null, existingBubble = null) {
   // Avoid forcing one nickname into every local response; MYRA can use a saved name when appropriate.
   text = String(text == null ? "" : text).replace(/\s+bro(?=[.!?,]|$)/gi, "");
@@ -320,16 +413,24 @@ function say(text, topic = null, question = null, existingBubble = null) {
 
   if (!speechOn || !window.speechSynthesis) return;
 
+  const spokenText = cleanTextForSpeech(text);
+  if (!spokenText) return;
   speechSynthesis.cancel();
 
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = getSpeechLocale(data.language || "en");
-
-  utterance.onend = () => {
-    $("status").textContent = "Ready when you are.";
-  };
-
-  $("status").textContent = "Speaking…";
+  const utterance = new SpeechSynthesisUtterance(spokenText);
+  const locale = getSpeechLocale(data.language || "en");
+  utterance.lang = locale;
+  utterance.rate = 0.96;
+  utterance.pitch = 1;
+  const chosenVoice = chooseMyraVoice(locale, data.voicePreference || "male");
+  if (chosenVoice) utterance.voice = chosenVoice;
+  if (data.voicePreference === "ai") {
+    $("status").textContent = "AI voice service is not connected yet; using the device voice as a temporary fallback.";
+  } else {
+    $("status").textContent = "Speaking…";
+  }
+  utterance.onend = () => { $("status").textContent = "Ready when you are."; };
+  utterance.onerror = () => { $("status").textContent = "Voice playback was unavailable. You can still read the message on screen."; };
   speechSynthesis.speak(utterance);
 }
 
@@ -644,6 +745,8 @@ function clearMemory() {
     language: "en",
     preferredLanguage: "auto",
     personality: "adaptive",
+    voicePreference: "male",
+    mapLayerPreference: "satellite",
     commandLog: []
   };
 
@@ -1421,22 +1524,67 @@ window.MYRA_NAVIGATION = {
   currentPosition: null
 };
 
-/* ---------------- LIVE GPS (USER-CONTROLLED) ---------------- */
+/* ---------------- LIVE GPS + SWITCHABLE MAP LAYERS ---------------- */
 let gpsWatchId = null;
+let myraMap = null;
+let myraMarker = null;
+let activeMapLayer = null;
+const MYRA_MAP_LAYERS = {
+  satellite: {
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    options: {maxZoom:19, attribution:'Source: <a href="https://www.esri.com/">Esri</a>, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, and the GIS User Community'}
+  },
+  standard: {
+    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    options: {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}
+  },
+  terrain: {
+    url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+    options: {maxZoom:17, subdomains:"abc", attribution:'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | Map style &copy; <a href="https://opentopomap.org/">OpenTopoMap</a> (CC-BY-SA)'}
+  }
+};
+function ensureMyraMap(lat, lon) {
+  if (!window.L) {
+    $("navigationStatus").textContent = "Map library could not load. Check your internet connection and reload MYRA.";
+    return false;
+  }
+  if (!myraMap) {
+    myraMap = L.map("liveMap", {zoomControl:true}).setView([lat, lon], 17);
+    setMyraMapLayer(data.mapLayerPreference || "satellite");
+    myraMarker = L.marker([lat, lon]).addTo(myraMap).bindPopup("MYRA live GPS position");
+  }
+  return true;
+}
+function setMyraMapLayer(layerName) {
+  const key = MYRA_MAP_LAYERS[layerName] ? layerName : "satellite";
+  data.mapLayerPreference = key;
+  if (myraMap && window.L) {
+    if (activeMapLayer) myraMap.removeLayer(activeMapLayer);
+    const config = MYRA_MAP_LAYERS[key];
+    activeMapLayer = L.tileLayer(config.url, config.options).addTo(myraMap);
+    activeMapLayer.on("tileerror", () => {
+      $("navigationStatus").textContent = "Some map tiles could not load. Try another map style or check your connection.";
+    });
+    setTimeout(() => myraMap && myraMap.invalidateSize(), 100);
+  }
+  const select = $("mapLayerPreference");
+  if (select) select.value = key;
+  save();
+}
 function renderGpsPosition(position) {
   const c = position.coords;
   const lat = Number(c.latitude);
   const lon = Number(c.longitude);
   const accuracy = Number(c.accuracy);
-  const box = 0.006;
-  const bbox = [lon-box, lat-box, lon+box, lat+box].join("%2C");
-  const mapUrl = "https://www.openstreetmap.org/export/embed.html?bbox=" + bbox + "&layer=mapnik&marker=" + lat + "%2C" + lon;
   $("gpsCoordinates").textContent = lat.toFixed(6) + ", " + lon.toFixed(6);
   $("gpsAccuracy").textContent = Number.isFinite(accuracy) ? "±" + Math.round(accuracy) + " metres" : "Unknown";
   $("gpsUpdated").textContent = new Date(position.timestamp || Date.now()).toLocaleString();
-  $("liveMap").src = mapUrl;
+  if (ensureMyraMap(lat, lon)) {
+    myraMap.setView([lat, lon], Math.max(myraMap.getZoom(), 16));
+    if (myraMarker) myraMarker.setLatLng([lat, lon]);
+  }
   $("openMapLink").href = "https://www.openstreetmap.org/?mlat=" + lat + "&mlon=" + lon + "#map=17/" + lat + "/" + lon;
-  $("navigationStatus").textContent = "Live GPS active. Position updates as your device reports movement.";
+  $("navigationStatus").textContent = "Live GPS active. Map layer: " + (data.mapLayerPreference || "satellite") + ". Position updates as your device reports movement.";
   window.MYRA_NAVIGATION.gpsEnabled = true;
   window.MYRA_NAVIGATION.currentPosition = {latitude:lat, longitude:lon, accuracy:accuracy, timestamp:position.timestamp || Date.now()};
 }
@@ -1465,11 +1613,19 @@ function stopLiveGps() {
   $("gpsCoordinates").textContent = "Not available";
   $("gpsAccuracy").textContent = "—";
   $("gpsUpdated").textContent = "—";
-  $("liveMap").src = "about:blank";
-  $("openMapLink").href = "https://www.openstreetmap.org/";
+  if (myraMarker && myraMap) myraMap.removeLayer(myraMarker);
+  myraMarker = null;
 }
 $("startGps").addEventListener("click", startLiveGps);
 $("stopGps").addEventListener("click", stopLiveGps);
+$("mapLayerPreference").addEventListener("change", event => {
+  setMyraMapLayer(event.target.value);
+  if (window.MYRA_NAVIGATION.currentPosition) {
+    const p = window.MYRA_NAVIGATION.currentPosition;
+    ensureMyraMap(p.latitude, p.longitude);
+    $("navigationStatus").textContent = "Map style changed to " + event.target.value + ".";
+  }
+});
 
 window.refreshMyraAfterCloudLoad = function() {
   save();
@@ -1483,6 +1639,9 @@ function refreshV2Status() {
   if ($("roboticsStatus")) $("roboticsStatus").textContent = "Simulation only • ESP32 disconnected";
   if ($("languagePreference")) $("languagePreference").value = data.preferredLanguage || "auto";
   if ($("personalityPreference")) $("personalityPreference").value = data.personality || "adaptive";
+  if ($("voicePreference")) $("voicePreference").value = data.voicePreference || "male";
+  if ($("mapLayerPreference")) $("mapLayerPreference").value = data.mapLayerPreference || "satellite";
+  updateVoicePreferenceStatus();
   if ($("commandLog")) $("commandLog").textContent = (data.commandLog || []).map(x => x.time + " — " + x.command + ": " + x.message).join("\n") || "No commands yet.";
 }
 
@@ -2034,7 +2193,7 @@ refreshV2Status();
 $("languagePreference").addEventListener("change", event => {
   data.preferredLanguage = event.target.value;
   if (event.target.value !== "auto") data.language = event.target.value;
-  save(); refreshV2Status();
+  save(); refreshV2Status(); updateVoicePreferenceStatus();
   add("Assistant", event.target.value === "auto" ? "Automatic language matching is enabled." : "Language preference saved: " + languageName(data.language) + ".");
 });
 $("personalityPreference").addEventListener("change", event => {
@@ -2042,6 +2201,37 @@ $("personalityPreference").addEventListener("change", event => {
   save(); refreshV2Status();
   add("Assistant", "Conversation style saved. I'll use this style in future replies on this device.");
 });
+$("voicePreference").addEventListener("change", event => {
+  data.voicePreference = event.target.value;
+  save(); updateVoicePreferenceStatus();
+  if (event.target.value === "ai") {
+    $("status").textContent = "AI voice selected. An online AI voice provider still needs to be connected securely.";
+  } else {
+    $("status").textContent = event.target.value.charAt(0).toUpperCase() + event.target.value.slice(1) + " voice preference saved.";
+  }
+});
+$("previewVoice").addEventListener("click", () => {
+  const sample = data.language === "fr" ? "Bonjour. Je suis MYRA, votre assistant." : data.language === "ar" ? "مرحباً، أنا مايرا، مساعدتك الذكية." : data.language === "yo" ? "Ẹ káàbọ̀. Èmi ni MYRA, olùrànlọ́wọ́ yín." : data.language === "pcm" ? "Hello, na MYRA be this. I dey ready to help you." : "Hello. I'm MYRA, your AI car assistant. How can I help you today?";
+  if (data.voicePreference === "ai") {
+    $("voicePreferenceStatus").textContent = "AI voice provider is not connected yet. This preview uses your device voice as a temporary fallback.";
+  }
+  if (window.speechSynthesis) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(cleanTextForSpeech(sample));
+    u.lang = getSpeechLocale(data.language || "en");
+    u.rate = 0.96;
+    u.pitch = 1;
+    const v = chooseMyraVoice(u.lang, data.voicePreference === "female" ? "female" : "male");
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } else {
+    $("voicePreferenceStatus").textContent = "Speech synthesis is not supported by this browser.";
+  }
+});
+if (window.speechSynthesis) {
+  refreshSpeechVoices();
+  speechSynthesis.addEventListener ? speechSynthesis.addEventListener("voiceschanged", refreshSpeechVoices) : (speechSynthesis.onvoiceschanged = refreshSpeechVoices);
+}
 
 data.messages.forEach(message => {
   add(message.who, message.text, false);
