@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
-<title>MYRA — My AI Car Assistant</title>
+<title>MYRA — My AI Car Assistant | Smart Setup</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
@@ -45,7 +45,7 @@ input{background:#f8fafc;color:#111827}
 .v2-status{font-size:13px;color:#cbd5e1}
 .v2-log{max-height:130px;overflow:auto;font-size:13px;color:#cbd5e1;white-space:pre-wrap}
 select{width:100%;padding:11px;border:0;border-radius:9px;background:#f8fafc;color:#111827;font:inherit;margin:5px 0}
-#liveMap{width:100%;height:300px;border:0;border-radius:12px;background:#0f172a}
+#liveMap{width:100%;height:260px;border:0;border-radius:12px;background:#0f172a}
 .voice-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .voice-actions button{margin:0}
 #previewVoice{background:#60a5fa;color:#082f49}
@@ -65,23 +65,23 @@ body{padding-bottom:92px;transition:background .2s,color .2s}
 .theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .theme-choice{min-height:86px;border:2px solid #475569;background:#0f172a;color:#f8fafc}
 .theme-choice[aria-pressed="true"]{border-color:#60a5fa;box-shadow:0 0 0 2px #2563eb55}
-body[data-theme="light"]{background:#f1f5f9;color:#0f172a}
-body[data-theme="light"] .panel{background:#fff;border-color:#cbd5e1}
-body[data-theme="light"] .muted,body[data-theme="light"] .small{color:#475569}
-body[data-theme="light"] .v2-card,body[data-theme="light"] .gps-readout{background:#e2e8f0;border-color:#cbd5e1;color:#0f172a}
-body[data-theme="light"] .message{background:#e2e8f0;color:#0f172a}
-body[data-theme="light"] .user{background:#bbf7d0}
-body[data-theme="light"] .app-nav{background:rgba(255,255,255,.97);border-color:#cbd5e1}
-body[data-theme="light"] .app-nav button{color:#334155}
-body[data-theme="light"] .app-nav button[aria-current="page"]{background:#2563eb;color:#fff}
-body[data-theme="purple"]{background:#170d2b}
-body[data-theme="purple"] .panel{background:#2a1745;border-color:#563b78}
-body[data-theme="purple"] .v2-card,body[data-theme="purple"] .gps-readout{background:#1d1232;border-color:#563b78}
-body[data-theme="purple"] .app-nav{background:rgba(29,18,50,.97)}
-body[data-theme="green"]{background:#071f1a}
-body[data-theme="green"] .panel{background:#12352c;border-color:#28634f}
-body[data-theme="green"] .v2-card,body[data-theme="green"] .gps-readout{background:#092820;border-color:#28634f}
-body[data-theme="green"] .app-nav{background:rgba(9,40,32,.97)}
+body{--page:#101827;--surface:#1e293b;--surface-2:#0f172a;--ink:#f8fafc;--muted:#cbd5e1;--line:#334155;--accent:#34d399;--accent-ink:#052e25;--nav:rgba(15,23,42,.97);--bubble:#334155;--user-bubble:#155e56;background:var(--page);color:var(--ink)}
+.panel{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.muted,.small,.v2-status,.v2-log{color:var(--muted)}
+.v2-card,.gps-readout{background:var(--surface-2);border-color:var(--line);color:var(--ink)}
+.message{background:var(--bubble);color:var(--ink)}.user{background:var(--user-bubble);color:var(--ink)}
+.app-nav{background:var(--nav);border-color:var(--line)}
+.app-nav button{color:var(--muted)}.app-nav button[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+button{background:var(--accent);color:var(--accent-ink)}
+input,select{border:1px solid var(--line)}
+.theme-choice{background:var(--surface-2);color:var(--ink);border-color:var(--line)}
+.theme-choice[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+.home-security-note{padding:10px 12px;border:1px solid #b7791f;border-radius:10px;background:#3b2b12;color:#ffedbd;font-size:13px}
+.smart-setup-panel{border-color:var(--accent)}.smart-setup-heading{display:flex;align-items:center;gap:12px}.smart-setup-heading h3{margin:0}.smart-setup-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--accent);color:var(--accent-ink);font-size:23px}.smart-list{padding-left:22px;color:var(--muted);font-size:14px}.smart-button{font-size:16px;min-height:50px}
+body[data-theme="light"]{--page:#f3f6fb;--surface:#ffffff;--surface-2:#e8eef6;--ink:#142033;--muted:#43536b;--line:#c8d3e1;--accent:#2458c6;--accent-ink:#ffffff;--nav:rgba(255,255,255,.97);--bubble:#e5ebf3;--user-bubble:#cce9df}
+body[data-theme="purple"]{--page:#171027;--surface:#281b40;--surface-2:#201532;--ink:#faf7ff;--muted:#ded2f0;--line:#594574;--accent:#c4a4ff;--accent-ink:#24113d;--nav:rgba(32,21,50,.97);--bubble:#3b2b55;--user-bubble:#4a3566}
+body[data-theme="green"]{--page:#0b211b;--surface:#14372d;--surface-2:#0d2b23;--ink:#f0fff8;--muted:#c3e1d2;--line:#326553;--accent:#79d9a8;--accent-ink:#08291b;--nav:rgba(13,43,35,.97);--bubble:#244b3d;--user-bubble:#285d48}
+body[data-theme="ocean"]{--page:#071b2c;--surface:#102f49;--surface-2:#0b263d;--ink:#eff9ff;--muted:#c4dce9;--line:#315c78;--accent:#67c8ee;--accent-ink:#06263a;--nav:rgba(11,38,61,.97);--bubble:#20445f;--user-bubble:#1f5b70}
 @media(max-width:520px){.v2-grid{grid-template-columns:1fr}.theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 </style>
@@ -92,8 +92,6 @@ body[data-theme="green"] .app-nav{background:rgba(9,40,32,.97)}
 <h1>🤖 MYRA</h1>
 <p class="muted">My AI Car Assistant</p>
 
-<p class="muted">Conversation • Memory • Voice • Mathematics • Online knowledge • Car simulation</p>
-<p class="small">A MUJCODING project • Founder: Ibrahim Mujahid • Started 12 August 2026 • Officially launched 24 November 2026</p>
 
 <span class="tag">Robot: simulation only</span>
 <span class="tag" id="memoryStatus">Memory: loading</span>
@@ -110,6 +108,32 @@ body[data-theme="green"] .app-nav{background:rgba(9,40,32,.97)}
 <button id="showMemory" class="secondary" type="button">🧠 Show Memory</button>
 </div>
 </section>
+<section class="panel" id="navigationFoundation">
+<h3>Live GPS &amp; map</h3>
+<p id="navigationStatus" class="small">GPS is off. Press Start GPS and allow location access to see your live position.</p>
+<div class="gps-actions">
+  <button id="startGps" type="button">📍 Start GPS</button>
+  <button id="stopGps" type="button">Stop GPS</button>
+</div>
+<div class="gps-readout" aria-live="polite">
+  <div><strong>Detected location:</strong> <span id="gpsAddress">Waiting for GPS location</span></div>
+  <div><strong>Latitude / longitude:</strong> <span id="gpsCoordinates">Not available</span></div>
+  <div><strong>Accuracy:</strong> <span id="gpsAccuracy">—</span></div>
+  <div><strong>Last update:</strong> <span id="gpsUpdated">—</span></div>
+</div>
+<label for="mapLayerPreference" class="small">Map appearance</label>
+<select id="mapLayerPreference">
+  <option value="satellite">Satellite imagery (default)</option>
+  <option value="standard">Standard street map</option>
+  <option value="terrain">Terrain</option>
+</select>
+<div id="liveMap" role="application" aria-label="Live GPS map"></div>
+<p class="small">Your phone provides the GPS position. Satellite imagery is supplied by Esri; standard and terrain layers use their respective map providers. Map providers receive tile requests to display the map. When GPS is enabled, the current coordinates are also sent to BigDataCloud to identify the nearby locality, city, state and country; they are not saved to MYRA memory or uploaded to Firebase. Live GPS requires HTTPS and your permission. This is a live position display, not turn-by-turn navigation. Map imagery may be older than today's date.</p>
+<div class="gps-actions">
+  <a id="openMapLink" class="small" href="https://www.google.com/maps" target="_blank" rel="noopener">Open this location in Google Maps</a>
+</div>
+</section>
+
 
 <section class="panel">
 <div id="chat" aria-live="polite"></div>
@@ -123,6 +147,8 @@ body[data-theme="green"] .app-nav{background:rgba(9,40,32,.97)}
 <button id="clearChat" class="secondary" type="button">Clear Chat</button>
 <button id="forget" class="secondary" type="button">Forget Memory</button>
 </div>
+
+<p class="home-security-note">🔒 Never share passwords, API keys, or private secrets with MYRA.</p>
 
 <div id="memoryPanel" class="hide">
 <strong>Saved memory</strong>
@@ -171,6 +197,13 @@ body[data-theme="green"] .app-nav{background:rgba(9,40,32,.97)}
 </div>
 
 <div id="settingsPage" class="page-section">
+<section class="panel smart-setup-panel">
+  <div class="smart-setup-heading"><span class="smart-setup-icon">✦</span><div><h3>MYRA Smart Setup</h3><p class="small">Apply a balanced set of recommended preferences in one step.</p></div></div>
+  <ul class="smart-list"><li>MYRA dark theme</li><li>Automatic language matching</li><li>Comfortable speech speed and volume</li><li>Best available voice matching your preference</li><li>Keep your current memory and privacy choices</li></ul>
+  <button id="applySmartSetup" type="button" class="smart-button">✦ Apply Recommended Settings</button>
+  <button id="undoSmartSetup" type="button" class="secondary">Restore previous preferences</button>
+  <p id="smartSetupStatus" class="small" aria-live="polite">Smart Setup changes preferences only. It will not delete chats, memories, or Firebase data.</p>
+</section>
 <section class="panel" id="myraSettings">
 <h3>MYRA preferences</h3>
 <label for="languagePreference" class="small">Response language</label>
@@ -187,10 +220,17 @@ body[data-theme="green"] .app-nav{background:rgba(9,40,32,.97)}
   <option value="male">Male voice (default)</option>
   <option value="female">Female voice</option>
 </select>
+<label for="voiceNamePreference" class="small">Available device voice (choose the actual voice)</label>
+<select id="voiceNamePreference"><option value="">Automatic best match</option></select>
 <div class="voice-actions">
   <button id="previewVoice" type="button">▶ Preview voice</button>
+  <button id="reloadVoices" type="button" class="secondary">↻ Reload voices</button>
 </div>
-<p id="voicePreferenceStatus" class="small">Male voice is the default. Actual voices depend on the voices installed on this device.</p>
+<label for="voiceRate" class="small">Speech speed: <output id="voiceRateValue">1.04×</output></label>
+<input id="voiceRate" type="range" min="0.80" max="1.25" step="0.01" value="1.04">
+<label for="voiceVolume" class="small">MYRA voice volume: <output id="voiceVolumeValue">90%</output></label>
+<input id="voiceVolume" type="range" min="0.20" max="1" step="0.05" value="0.90">
+<p id="voicePreferenceStatus" class="small">The available voices come from your phone or browser. A male-sounding voice can only be selected if your device provides one.</p>
 <label for="personalityPreference" class="small">Conversation style</label>
 <select id="personalityPreference">
   <option value="adaptive">Adaptive and natural</option>
@@ -202,31 +242,7 @@ body[data-theme="green"] .app-nav{background:rgba(9,40,32,.97)}
 <p class="small">MYRA uses these preferences in its online AI prompts. Cloud memory can sync your preferences and saved memories through your Firebase project. Chat transcripts and GPS coordinates are not uploaded as memory.</p>
 </section>
 
-<section class="panel" id="navigationFoundation">
-<h3>Live GPS &amp; map</h3>
-<p id="navigationStatus" class="small">GPS is off. Press Start GPS and allow location access to see your live position.</p>
-<div class="gps-actions">
-  <button id="startGps" type="button">📍 Start GPS</button>
-  <button id="stopGps" type="button">Stop GPS</button>
-</div>
-<div class="gps-readout" aria-live="polite">
-  <div><strong>Detected location:</strong> <span id="gpsAddress">Waiting for GPS location</span></div>
-  <div><strong>Latitude / longitude:</strong> <span id="gpsCoordinates">Not available</span></div>
-  <div><strong>Accuracy:</strong> <span id="gpsAccuracy">—</span></div>
-  <div><strong>Last update:</strong> <span id="gpsUpdated">—</span></div>
-</div>
-<label for="mapLayerPreference" class="small">Map appearance</label>
-<select id="mapLayerPreference">
-  <option value="satellite">Satellite imagery (default)</option>
-  <option value="standard">Standard street map</option>
-  <option value="terrain">Terrain</option>
-</select>
-<div id="liveMap" role="application" aria-label="Live GPS map"></div>
-<p class="small">Your phone provides the GPS position. Satellite imagery is supplied by Esri; standard and terrain layers use their respective map providers. Map providers receive tile requests to display the map. When GPS is enabled, the current coordinates are also sent to BigDataCloud to identify the nearby locality, city, state and country; they are not saved to MYRA memory or uploaded to Firebase. Live GPS requires HTTPS and your permission. This is a live position display, not turn-by-turn navigation. Map imagery may be older than today's date.</p>
-<div class="gps-actions">
-  <a id="openMapLink" class="small" href="https://www.google.com/maps" target="_blank" rel="noopener">Open this location in Google Maps</a>
-</div>
-</section>
+
 
 <section class="panel" id="roboticsArchitecture">
 <h3>Robotics architecture</h3>
@@ -239,12 +255,6 @@ body[data-theme="green"] .app-nav{background:rgba(9,40,32,.97)}
 <p class="small">No physical motor, sensor, GPS or ESP32 connection is active. A future hardware adapter must be configured and tested separately before it can send commands.</p>
 </section>
 
-<section class="panel">
-<strong>Privacy &amp; safety</strong>
-<p class="small">
-Avoid entering passwords or sensitive personal information. Check important information before relying on it.
-</p>
-</section>
 </div>
 
 <div id="themePage" class="page-section">
@@ -256,6 +266,7 @@ Avoid entering passwords or sensitive personal information. Check important info
       <button class="theme-choice" type="button" data-theme-choice="light" aria-pressed="false">☀️<br><strong>Light</strong><br><span class="small">Clean</span></button>
       <button class="theme-choice" type="button" data-theme-choice="purple" aria-pressed="false">💜<br><strong>Purple</strong><br><span class="small">Creative</span></button>
       <button class="theme-choice" type="button" data-theme-choice="green" aria-pressed="false">🌿<br><strong>Green</strong><br><span class="small">Calm</span></button>
+      <button class="theme-choice" type="button" data-theme-choice="ocean" aria-pressed="false">🌊<br><strong>Ocean</strong><br><span class="small">Blue</span></button>
     </div>
   </section>
 </div>
@@ -264,7 +275,7 @@ Avoid entering passwords or sensitive personal information. Check important info
   <section class="panel">
     <h2>🤖 MYRA</h2>
     <h3>My AI Car Assistant</h3>
-    <p class="muted">An AI assistant and robotics project by MUJCODING.</p>
+    <p class="muted">An AI assistant and robotics project created by MUJCODING.</p>
     <div class="v2-grid">
       <div class="v2-card"><strong>Project</strong><span class="v2-status">MYRA — My AI Car Assistant</span></div>
       <div class="v2-card"><strong>Creator</strong><span class="v2-status">MUJCODING</span></div>
@@ -300,6 +311,9 @@ let data = {
   preferredLanguage: "auto",
   personality: "adaptive",
   voicePreference: "male",
+  voiceNamePreference: "",
+  voiceRate: 1.04,
+  voiceVolume: 0.90,
   mapLayerPreference: "satellite",
   commandLog: []
 };
@@ -327,6 +341,9 @@ function load() {
     if (!data.personality) data.personality = "adaptive";
     if (!["male", "female"].includes(data.voicePreference)) data.voicePreference = "male";
     if (!data.mapLayerPreference) data.mapLayerPreference = "satellite";
+    if (typeof data.voiceNamePreference !== "string") data.voiceNamePreference = "";
+    if (!Number.isFinite(Number(data.voiceRate))) data.voiceRate = 1.04;
+    if (!Number.isFinite(Number(data.voiceVolume))) data.voiceVolume = 0.90;
     if (!data.language) data.language = "en";
 
     $("memoryStatus").textContent = "Memory: on";
@@ -428,12 +445,24 @@ let cachedSpeechVoices = [];
 function refreshSpeechVoices() {
   if (!window.speechSynthesis) return;
   cachedSpeechVoices = speechSynthesis.getVoices() || [];
+  const voiceSelect = $("voiceNamePreference");
+  if (voiceSelect) {
+    const previous = data.voiceNamePreference || "";
+    voiceSelect.replaceChildren(new Option("Automatic best match", ""));
+    cachedSpeechVoices.forEach(v => voiceSelect.add(new Option(v.name + " (" + v.lang + ")", v.name + "|" + v.lang)));
+    voiceSelect.value = previous;
+    if (voiceSelect.value !== previous) { data.voiceNamePreference = ""; voiceSelect.value = ""; }
+  }
   updateVoicePreferenceStatus();
 }
 function chooseMyraVoice(locale, preference) {
   if (!window.speechSynthesis) return null;
   const voices = cachedSpeechVoices.length ? cachedSpeechVoices : speechSynthesis.getVoices();
   if (!voices.length) return null;
+  if (data.voiceNamePreference) {
+    const exact = voices.find(v => v.name + "|" + v.lang === data.voiceNamePreference);
+    if (exact) return exact;
+  }
   const base = String(locale || "en").split("-")[0].toLowerCase();
   const gender = preference === "female" ? "female" : "male";
   const genderNames = gender === "female"
@@ -498,7 +527,8 @@ function say(text, topic = null, question = null, existingBubble = null) {
   const utterance = new SpeechSynthesisUtterance(spokenText);
   const locale = getSpeechLocale(data.language || "en");
   utterance.lang = locale;
-  utterance.rate = 0.96;
+  utterance.rate = Number(data.voiceRate || 1.04);
+  utterance.volume = Number(data.voiceVolume || 0.90);
   utterance.pitch = 1;
   const chosenVoice = chooseMyraVoice(locale, data.voicePreference || "male");
   if (chosenVoice) utterance.voice = chosenVoice;
@@ -2319,13 +2349,18 @@ $("voicePreference").addEventListener("change", event => {
   save(); updateVoicePreferenceStatus();
   $("status").textContent = event.target.value.charAt(0).toUpperCase() + event.target.value.slice(1) + " voice preference saved.";
 });
+$("voiceNamePreference").addEventListener("change", event => { data.voiceNamePreference = event.target.value; save(); updateVoicePreferenceStatus(); });
+$("voiceRate").addEventListener("input", event => { data.voiceRate = Number(event.target.value); $("voiceRateValue").textContent = data.voiceRate.toFixed(2) + "×"; save(); });
+$("voiceVolume").addEventListener("input", event => { data.voiceVolume = Number(event.target.value); $("voiceVolumeValue").textContent = Math.round(data.voiceVolume*100) + "%"; save(); });
+$("reloadVoices").addEventListener("click", refreshSpeechVoices);
 $("previewVoice").addEventListener("click", () => {
   const sample = data.language === "fr" ? "Bonjour. Je suis MYRA, votre assistant." : data.language === "ar" ? "مرحباً، أنا مايرا، مساعدتك الذكية." : data.language === "yo" ? "Ẹ káàbọ̀. Èmi ni MYRA, olùrànlọ́wọ́ yín." : data.language === "pcm" ? "Hello, na MYRA be this. I dey ready to help you." : "Hello. I'm MYRA, your AI car assistant. How can I help you today?";
   if (window.speechSynthesis) {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(cleanTextForSpeech(sample));
     u.lang = getSpeechLocale(data.language || "en");
-    u.rate = 0.96;
+    u.rate = Number(data.voiceRate || 1.04);
+    u.volume = Number(data.voiceVolume || 0.90);
     u.pitch = 1;
     const v = chooseMyraVoice(u.lang, data.voicePreference === "female" ? "female" : "male");
     if (v) u.voice = v;
@@ -2338,6 +2373,28 @@ if (window.speechSynthesis) {
   refreshSpeechVoices();
   speechSynthesis.addEventListener ? speechSynthesis.addEventListener("voiceschanged", refreshSpeechVoices) : (speechSynthesis.onvoiceschanged = refreshSpeechVoices);
 }
+
+let smartSetupPrevious = null;
+$("applySmartSetup").addEventListener("click", () => {
+  smartSetupPrevious = {theme: document.body.dataset.theme || "dark", preferredLanguage:data.preferredLanguage, voiceRate:data.voiceRate, voiceVolume:data.voiceVolume, voiceNamePreference:data.voiceNamePreference};
+  data.preferredLanguage = "auto";
+  data.voiceRate = 1.04;
+  data.voiceVolume = 0.90;
+  data.voiceNamePreference = "";
+  $("languagePreference").value = "auto";
+  $("voiceRate").value = "1.04"; $("voiceRateValue").textContent = "1.04×";
+  $("voiceVolume").value = "0.90"; $("voiceVolumeValue").textContent = "90%";
+  window.MYRA_applyTheme("dark");
+  save(); refreshV2Status(); updateVoicePreferenceStatus();
+  $("smartSetupStatus").textContent = "Recommended preferences applied. Your saved memories, chat history, Firebase data and privacy choices were left unchanged.";
+});
+$("undoSmartSetup").addEventListener("click", () => {
+  if (!smartSetupPrevious) { $("smartSetupStatus").textContent = "There are no recent Smart Setup changes to restore in this session."; return; }
+  data.preferredLanguage = smartSetupPrevious.preferredLanguage; data.voiceRate = smartSetupPrevious.voiceRate; data.voiceVolume = smartSetupPrevious.voiceVolume; data.voiceNamePreference = smartSetupPrevious.voiceNamePreference;
+  $("languagePreference").value = data.preferredLanguage || "auto"; $("voiceRate").value = String(data.voiceRate); $("voiceRateValue").textContent = Number(data.voiceRate).toFixed(2)+"×"; $("voiceVolume").value = String(data.voiceVolume); $("voiceVolumeValue").textContent = Math.round(data.voiceVolume*100)+"%";
+  window.MYRA_applyTheme(smartSetupPrevious.theme); save(); refreshV2Status(); updateVoicePreferenceStatus();
+  $("smartSetupStatus").textContent = "Your previous preferences have been restored."; smartSetupPrevious = null;
+});
 
 data.messages.forEach(message => {
   add(message.who, message.text, false);
@@ -2535,7 +2592,7 @@ $("voiceStatus").textContent =
     }
   }
   navButtons.forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
-  const allowedThemes=["dark","light","purple","green"];
+  const allowedThemes=["dark","light","purple","green","ocean"];
   function setTheme(theme){
     if(!allowedThemes.includes(theme)) theme="dark";
     document.body.dataset.theme=theme;
@@ -2544,12 +2601,15 @@ $("voiceStatus").textContent =
       button.setAttribute("aria-pressed",String(button.dataset.themeChoice===theme));
     });
   }
+  window.MYRA_applyTheme = setTheme;
   document.querySelectorAll("[data-theme-choice]").forEach(button=>{
     button.addEventListener("click",()=>setTheme(button.dataset.themeChoice));
   });
   let savedTheme="dark";
   try{savedTheme=localStorage.getItem("myra_theme")||"dark"}catch{}
   setTheme(savedTheme);
+  if ($("voiceRate")) { $("voiceRate").value = String(data.voiceRate || 1.04); $("voiceRateValue").textContent = Number(data.voiceRate || 1.04).toFixed(2)+"×"; }
+  if ($("voiceVolume")) { $("voiceVolume").value = String(data.voiceVolume || 0.90); $("voiceVolumeValue").textContent = Math.round(Number(data.voiceVolume || 0.90)*100)+"%"; }
   window.MYRA_showPage=showPage;
 })();
 </script>
