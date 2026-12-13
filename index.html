@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
-<title>MYRA — My AI Car Assistant | Smart Setup</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<title>MYRA — My AI Car Assistant</title>
+<link href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
 
 <style>
 *{box-sizing:border-box}
@@ -45,7 +45,7 @@ input{background:#f8fafc;color:#111827}
 .v2-status{font-size:13px;color:#cbd5e1}
 .v2-log{max-height:130px;overflow:auto;font-size:13px;color:#cbd5e1;white-space:pre-wrap}
 select{width:100%;padding:11px;border:0;border-radius:9px;background:#f8fafc;color:#111827;font:inherit;margin:5px 0}
-#liveMap{width:100%;height:260px;border:0;border-radius:12px;background:#0f172a}
+#liveMap{width:100%;height:300px;border:0;border-radius:12px;background:#0f172a}
 .voice-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .voice-actions button{margin:0}
 #previewVoice{background:#60a5fa;color:#082f49}
@@ -54,85 +54,51 @@ select{width:100%;padding:11px;border:0;border-radius:9px;background:#f8fafc;col
 .gps-actions button{margin:0}
 .gps-readout{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;font-size:13px;overflow-wrap:anywhere}
 #startGps{background:#34d399;color:#052e25}#stopGps{background:#fbbf24;color:#111827}
+@media(max-width:520px){.v2-grid{grid-template-columns:1fr}}
 
-/* MYRA four-section app navigation */
-body{padding-bottom:92px;transition:background .2s,color .2s}
-.app-nav{position:fixed;z-index:1000;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:rgba(15,23,42,.97);border-top:1px solid #334155;backdrop-filter:blur(12px)}
-.app-nav button{margin:0;padding:8px 3px;background:transparent;color:#cbd5e1;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
-.app-nav button .nav-icon{font-size:20px;line-height:1.2}
-.app-nav button[aria-current="page"]{background:#1d4ed8;color:white;border-radius:12px}
-.page-section{display:none}.page-section.active{display:block}
-.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.theme-choice{min-height:86px;border:2px solid #475569;background:#0f172a;color:#f8fafc}
-.theme-choice[aria-pressed="true"]{border-color:#60a5fa;box-shadow:0 0 0 2px #2563eb55}
-body{--page:#101827;--surface:#1e293b;--surface-2:#0f172a;--ink:#f8fafc;--muted:#cbd5e1;--line:#334155;--accent:#34d399;--accent-ink:#052e25;--nav:rgba(15,23,42,.97);--bubble:#334155;--user-bubble:#155e56;background:var(--page);color:var(--ink)}
-.panel{background:var(--surface);border-color:var(--line);color:var(--ink)}
-.muted,.small,.v2-status,.v2-log{color:var(--muted)}
-.v2-card,.gps-readout{background:var(--surface-2);border-color:var(--line);color:var(--ink)}
-.message{background:var(--bubble);color:var(--ink)}.user{background:var(--user-bubble);color:var(--ink)}
-.app-nav{background:var(--nav);border-color:var(--line)}
-.app-nav button{color:var(--muted)}.app-nav button[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
-button{background:var(--accent);color:var(--accent-ink)}
-input,select{border:1px solid var(--line)}
-.theme-choice{background:var(--surface-2);color:var(--ink);border-color:var(--line)}
-.theme-choice[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
-.home-security-note{padding:10px 12px;border:1px solid #b7791f;border-radius:10px;background:#3b2b12;color:#ffedbd;font-size:13px}
-.smart-setup-panel{border-color:var(--accent)}.smart-setup-heading{display:flex;align-items:center;gap:12px}.smart-setup-heading h3{margin:0}.smart-setup-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--accent);color:var(--accent-ink);font-size:23px}.smart-list{padding-left:22px;color:var(--muted);font-size:14px}.smart-button{font-size:16px;min-height:50px}
-body[data-theme="light"]{--page:#f3f6fb;--surface:#ffffff;--surface-2:#e8eef6;--ink:#142033;--muted:#43536b;--line:#c8d3e1;--accent:#2458c6;--accent-ink:#ffffff;--nav:rgba(255,255,255,.97);--bubble:#e5ebf3;--user-bubble:#cce9df}
-body[data-theme="purple"]{--page:#171027;--surface:#281b40;--surface-2:#201532;--ink:#faf7ff;--muted:#ded2f0;--line:#594574;--accent:#c4a4ff;--accent-ink:#24113d;--nav:rgba(32,21,50,.97);--bubble:#3b2b55;--user-bubble:#4a3566}
-body[data-theme="green"]{--page:#0b211b;--surface:#14372d;--surface-2:#0d2b23;--ink:#f0fff8;--muted:#c3e1d2;--line:#326553;--accent:#79d9a8;--accent-ink:#08291b;--nav:rgba(13,43,35,.97);--bubble:#244b3d;--user-bubble:#285d48}
-body[data-theme="ocean"]{--page:#071b2c;--surface:#102f49;--surface-2:#0b263d;--ink:#eff9ff;--muted:#c4dce9;--line:#315c78;--accent:#67c8ee;--accent-ink:#06263a;--nav:rgba(11,38,61,.97);--bubble:#20445f;--user-bubble:#1f5b70}
-@media(max-width:520px){.v2-grid{grid-template-columns:1fr}.theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
+/* MYRA visual system: every major surface and text role follows the selected theme. */
+:root{--page:#101827;--surface:#1e293b;--surface2:#0f172a;--text:#f8fafc;--muted:#cbd5e1;--border:#334155;--accent:#34d399;--accentText:#052e25;--user:#155e56;--assistant:#334155;--input:#f8fafc;--inputText:#111827;--warning:#fde68a}
+body{background:var(--page)!important;color:var(--text)!important}
+body,main{color:var(--text)}
+.panel{background:var(--surface)!important;border-color:var(--border)!important;color:var(--text)!important}
+.v2-card,.gps-readout{background:var(--surface2)!important;border-color:var(--border)!important;color:var(--text)!important}
+.muted,.small,.v2-status,.v2-log,.who,.tag{color:var(--muted)!important}
+.message{background:var(--assistant)!important;color:var(--text)!important}
+.message.user{background:var(--user)!important;color:#fff!important}
+button{background:var(--accent)!important;color:var(--accentText)!important}
+button.secondary,#stopVoice,#previewVoice,#stopCar,#stopGps{background:var(--surface2)!important;color:var(--text)!important;border:1px solid var(--border)!important}
+#startGps{background:var(--accent)!important;color:var(--accentText)!important}
+#listen{background:var(--accent)!important;color:var(--accentText)!important}
+input:not([type="range"]),select{background:var(--input)!important;color:var(--inputText)!important;border:1px solid var(--border)!important}
+input[type="range"]{accent-color:var(--accent);padding:4px;background:transparent!important;border:0!important}
+.status{color:var(--accent)!important}.warning{color:var(--warning)!important}
+a{color:var(--accent)!important}
+.myra-brand{padding:2px 0 8px}.myra-brand h1{font-size:clamp(23px,5vw,30px);line-height:1.2;margin-bottom:4px}.myra-brand p{margin-top:0}
+.map-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}.map-toolbar label{grid-column:1/-1}.map-view-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.map-view-actions button{margin:5px 0}
+#liveMap{height:340px;overflow:hidden;border:1px solid var(--border)}
+.map-details{margin:10px 0;color:var(--muted)}.map-details summary{cursor:pointer;color:var(--text);font-weight:700}
+.maplibregl-ctrl-group{background:#fff!important}.maplibregl-ctrl button{background:#fff!important;color:#111!important}
+body[data-theme="light"]{--page:#f1f5f9;--surface:#ffffff;--surface2:#e2e8f0;--text:#172033;--muted:#475569;--border:#cbd5e1;--accent:#047857;--accentText:#ffffff;--user:#d1fae5;--assistant:#e2e8f0;--input:#ffffff;--inputText:#172033;--warning:#92400e}
+body[data-theme="purple"]{--page:#171126;--surface:#261b3b;--surface2:#1c1430;--text:#faf5ff;--muted:#ddd0ef;--border:#51416b;--accent:#c4a1ff;--accentText:#211333;--user:#49316b;--assistant:#38284e;--input:#f8f5ff;--inputText:#211333;--warning:#f5d58a}
+body[data-theme="green"]{--page:#10251d;--surface:#19372a;--surface2:#102d22;--text:#f0fdf4;--muted:#c6e3d0;--border:#3d6650;--accent:#86efac;--accentText:#123222;--user:#245b43;--assistant:#254635;--input:#f0fdf4;--inputText:#123222;--warning:#fde68a}
+body[data-theme="ocean"]{--page:#0c2234;--surface:#12334c;--surface2:#0d2a40;--text:#eff8ff;--muted:#c5ddeb;--border:#31566f;--accent:#7dd3fc;--accentText:#082f49;--user:#15516a;--assistant:#1d4058;--input:#f0f9ff;--inputText:#082f49;--warning:#fde68a}
+body[data-theme="graphite"]{--page:#211f1c;--surface:#302d28;--surface2:#25221e;--text:#fffaf0;--muted:#e2d8c8;--border:#5a5145;--accent:#e7bd78;--accentText:#332514;--user:#5b4934;--assistant:#423b31;--input:#fffaf0;--inputText:#211f1c;--warning:#f6d48b}
+@media(max-width:520px){.map-toolbar{grid-template-columns:1fr}.map-toolbar label{grid-column:auto}#liveMap{height:300px}}
 </style>
 </head>
 
 <body>
 <main>
-<h1>🤖 MYRA</h1>
-<p class="muted">My AI Car Assistant</p>
-
+<header class="myra-brand"><h1>🤖 MYRA — MY AI CAR ASSISTANT</h1><p class="muted">Your intelligent voice and car assistant</p></header>
 
 <span class="tag">Robot: simulation only</span>
 <span class="tag" id="memoryStatus">Memory: loading</span>
 <span class="tag" id="voiceStatus">Voice: checking</span>
 
-<div id="homePage" class="page-section active">
-<section class="panel">
-<p id="status" class="status">Ready when you are.</p>
 
-<div class="row">
-<button id="listen" type="button">🎙️ Voice Input</button>
-<button id="stopVoice" type="button">🔇 Stop Talking</button>
-<button id="stopCar" type="button">🛑 Stop Car</button>
-<button id="showMemory" class="secondary" type="button">🧠 Show Memory</button>
-</div>
-</section>
-<section class="panel" id="navigationFoundation">
-<h3>Live GPS &amp; map</h3>
-<p id="navigationStatus" class="small">GPS is off. Press Start GPS and allow location access to see your live position.</p>
-<div class="gps-actions">
-  <button id="startGps" type="button">📍 Start GPS</button>
-  <button id="stopGps" type="button">Stop GPS</button>
-</div>
-<div class="gps-readout" aria-live="polite">
-  <div><strong>Detected location:</strong> <span id="gpsAddress">Waiting for GPS location</span></div>
-  <div><strong>Latitude / longitude:</strong> <span id="gpsCoordinates">Not available</span></div>
-  <div><strong>Accuracy:</strong> <span id="gpsAccuracy">—</span></div>
-  <div><strong>Last update:</strong> <span id="gpsUpdated">—</span></div>
-</div>
-<label for="mapLayerPreference" class="small">Map appearance</label>
-<select id="mapLayerPreference">
-  <option value="satellite">Satellite imagery (default)</option>
-  <option value="standard">Standard street map</option>
-  <option value="terrain">Terrain</option>
-</select>
-<div id="liveMap" role="application" aria-label="Live GPS map"></div>
-<p class="small">Your phone provides the GPS position. Satellite imagery is supplied by Esri; standard and terrain layers use their respective map providers. Map providers receive tile requests to display the map. When GPS is enabled, the current coordinates are also sent to BigDataCloud to identify the nearby locality, city, state and country; they are not saved to MYRA memory or uploaded to Firebase. Live GPS requires HTTPS and your permission. This is a live position display, not turn-by-turn navigation. Map imagery may be older than today's date.</p>
-<div class="gps-actions">
-  <a id="openMapLink" class="small" href="https://www.google.com/maps" target="_blank" rel="noopener">Open this location in Google Maps</a>
-</div>
-</section>
+
+
+
 
 
 <section class="panel">
@@ -148,15 +114,22 @@ body[data-theme="ocean"]{--page:#071b2c;--surface:#102f49;--surface-2:#0b263d;--
 <button id="forget" class="secondary" type="button">Forget Memory</button>
 </div>
 
-<p class="home-security-note">🔒 Never share passwords, API keys, or private secrets with MYRA.</p>
-
 <div id="memoryPanel" class="hide">
 <strong>Saved memory</strong>
 <p id="memoryText"></p>
 <p class="small">Saved locally and, when Firebase cloud memory is enabled, synced online. You can clear saved memory using Forget Memory.</p>
 </div>
 </section>
+<section class="panel">
+<p id="status" class="status">Ready when you are.</p>
 
+<div class="row">
+<button id="listen" type="button">🎙️ Voice Input</button>
+<button id="stopVoice" type="button">🔇 Stop Talking</button>
+<button id="stopCar" type="button">🛑 Stop Car</button>
+<button id="showMemory" class="secondary" type="button">🧠 Show Memory</button>
+</div>
+</section>
 <section class="panel">
 <h3>Car simulation</h3>
 
@@ -179,6 +152,30 @@ body[data-theme="ocean"]{--page:#071b2c;--surface:#102f49;--surface-2:#0b263d;--
 
 <p class="small">Simulation only. No ESP32 or physical motors are connected.</p>
 </section>
+<section class="panel" id="navigationFoundation">
+<h3>Live GPS &amp; map</h3>
+<p id="navigationStatus" class="small">GPS is off. Press Start GPS and allow location access to see your live position.</p>
+<div class="gps-actions">
+  <button id="startGps" type="button">📍 Start GPS</button>
+  <button id="stopGps" type="button">Stop GPS</button>
+</div>
+<div class="gps-readout" aria-live="polite">
+  <div><strong>Detected location:</strong> <span id="gpsAddress">Waiting for GPS location</span></div>
+  <div><strong>Latitude / longitude:</strong> <span id="gpsCoordinates">Not available</span></div>
+  <div><strong>Accuracy:</strong> <span id="gpsAccuracy">—</span></div>
+  <div><strong>Last update:</strong> <span id="gpsUpdated">—</span></div>
+</div>
+<div class="map-toolbar"><label for="mapLayerPreference" class="small">Map appearance</label>
+<select id="mapLayerPreference">
+  <option value="satellite">Satellite imagery (default)</option>
+  <option value="standard">Standard street map</option>
+  <option value="terrain">Terrain</option>
+</select><div class="map-view-actions"><button id="tiltMap" type="button" class="secondary">Tilt view</button><button id="topMap" type="button" class="secondary">Top view</button></div></div>
+<div id="liveMap" role="application" aria-label="Live GPS map"></div>
+<p class="small" id="mapShortStatus">Satellite map with place labels. Use Tilt view to change the viewing angle.</p>
+<details class="small map-details"><summary>Map, GPS and privacy information</summary><p>Your phone supplies the GPS position after you grant permission. Satellite imagery and map labels are provided by Esri. When GPS is enabled, the current coordinates are sent to BigDataCloud to identify the nearby locality, city, state and country. MYRA does not save live coordinates to its chat memory or Firebase. GPS requires an HTTPS website. This is a live position display, not turn-by-turn navigation; imagery and map labels may not be up to date. Tilt changes the map perspective; it does not provide Street View or guarantee 3D buildings.</p></details>
+<a id="openMapLink" class="small" href="https://www.openstreetmap.org/" target="_blank" rel="noopener">Open map</a>
+</section>
 
 <section class="panel" id="myraCommandCentre">
 <h3>MYRA Command Centre</h3>
@@ -194,18 +191,9 @@ body[data-theme="ocean"]{--page:#071b2c;--surface:#102f49;--surface-2:#0b263d;--
 <div id="commandLog" class="v2-log">No commands yet.</div>
 </section>
 
-</div>
-
-<div id="settingsPage" class="page-section">
-<section class="panel smart-setup-panel">
-  <div class="smart-setup-heading"><span class="smart-setup-icon">✦</span><div><h3>MYRA Smart Setup</h3><p class="small">Apply a balanced set of recommended preferences in one step.</p></div></div>
-  <ul class="smart-list"><li>MYRA dark theme</li><li>Automatic language matching</li><li>Comfortable speech speed and volume</li><li>Best available voice matching your preference</li><li>Keep your current memory and privacy choices</li></ul>
-  <button id="applySmartSetup" type="button" class="smart-button">✦ Apply Recommended Settings</button>
-  <button id="undoSmartSetup" type="button" class="secondary">Restore previous preferences</button>
-  <p id="smartSetupStatus" class="small" aria-live="polite">Smart Setup changes preferences only. It will not delete chats, memories, or Firebase data.</p>
-</section>
 <section class="panel" id="myraSettings">
 <h3>MYRA preferences</h3>
+<label for="themePreference" class="small">App theme</label><select id="themePreference"><option value="midnight">Midnight Dark</option><option value="light">Clean Light</option><option value="purple">Royal Purple</option><option value="green">Nature Green</option><option value="ocean">Ocean Blue</option><option value="graphite">Premium Graphite</option></select>
 <label for="languagePreference" class="small">Response language</label>
 <select id="languagePreference">
   <option value="auto">Automatic (match the language I use)</option>
@@ -215,22 +203,18 @@ body[data-theme="ocean"]{--page:#071b2c;--surface:#102f49;--surface-2:#0b263d;--
   <option value="yo">Yoruba</option>
   <option value="pcm">Nigerian Pidgin</option>
 </select>
-<label for="voicePreference" class="small">MYRA speaking voice</label>
-<select id="voicePreference">
-  <option value="male">Male voice (default)</option>
-  <option value="female">Female voice</option>
+<h4>MYRA voice identity</h4>
+<p class="small">MYRA uses one main male-voice identity wherever that voice supports the language. If it cannot speak a language naturally, MYRA automatically selects the best available voice for that language while keeping the male-voice preference. The language selector below is for testing pronunciation, not creating separate assistant identities.</p>
+<label for="voiceLanguagePicker" class="small">Preview language</label>
+<select id="voiceLanguagePicker">
+  <option value="ar">Arabic</option><option value="fr">French</option><option value="en">English</option><option value="yo">Yoruba</option><option value="pcm">Nigerian Pidgin</option>
 </select>
-<label for="voiceNamePreference" class="small">Available device voice (choose the actual voice)</label>
-<select id="voiceNamePreference"><option value="">Automatic best match</option></select>
-<div class="voice-actions">
-  <button id="previewVoice" type="button">▶ Preview voice</button>
-  <button id="reloadVoices" type="button" class="secondary">↻ Reload voices</button>
-</div>
-<label for="voiceRate" class="small">Speech speed: <output id="voiceRateValue">1.04×</output></label>
-<input id="voiceRate" type="range" min="0.80" max="1.25" step="0.01" value="1.04">
-<label for="voiceVolume" class="small">MYRA voice volume: <output id="voiceVolumeValue">90%</output></label>
-<input id="voiceVolume" type="range" min="0.20" max="1" step="0.05" value="0.90">
-<p id="voicePreferenceStatus" class="small">The available voices come from your phone or browser. A male-sounding voice can only be selected if your device provides one.</p>
+<label for="installedVoicePicker" class="small">MYRA's main installed voice (male preferred)</label>
+<select id="installedVoicePicker"><option value="">Loading installed voices…</option></select>
+<div class="voice-actions"><button id="previewVoice" type="button">▶ Preview MYRA's voice</button></div>
+<label for="speechRate" class="small">Speaking speed</label><input id="speechRate" type="range" min="0.75" max="1.25" step="0.05" value="0.95">
+<label for="speechVolume" class="small">Voice volume</label><input id="speechVolume" type="range" min="0" max="1" step="0.05" value="1">
+<p id="voicePreferenceStatus" class="small">One main male-voice identity is preferred across languages. A language-matched fallback is used when needed for clear pronunciation.</p>
 <label for="personalityPreference" class="small">Conversation style</label>
 <select id="personalityPreference">
   <option value="adaptive">Adaptive and natural</option>
@@ -255,43 +239,12 @@ body[data-theme="ocean"]{--page:#071b2c;--surface:#102f49;--surface-2:#0b263d;--
 <p class="small">No physical motor, sensor, GPS or ESP32 connection is active. A future hardware adapter must be configured and tested separately before it can send commands.</p>
 </section>
 
-</div>
-
-<div id="themePage" class="page-section">
-  <section class="panel">
-    <h3>Personalize MYRA</h3>
-    <p class="small">Choose the appearance you prefer. Your choice is saved on this device.</p>
-    <div class="theme-grid" role="group" aria-label="Choose MYRA theme">
-      <button class="theme-choice" type="button" data-theme-choice="dark" aria-pressed="true">🌙<br><strong>Dark</strong><br><span class="small">Modern</span></button>
-      <button class="theme-choice" type="button" data-theme-choice="light" aria-pressed="false">☀️<br><strong>Light</strong><br><span class="small">Clean</span></button>
-      <button class="theme-choice" type="button" data-theme-choice="purple" aria-pressed="false">💜<br><strong>Purple</strong><br><span class="small">Creative</span></button>
-      <button class="theme-choice" type="button" data-theme-choice="green" aria-pressed="false">🌿<br><strong>Green</strong><br><span class="small">Calm</span></button>
-      <button class="theme-choice" type="button" data-theme-choice="ocean" aria-pressed="false">🌊<br><strong>Ocean</strong><br><span class="small">Blue</span></button>
-    </div>
-  </section>
-</div>
-
-<div id="aboutPage" class="page-section">
-  <section class="panel">
-    <h2>🤖 MYRA</h2>
-    <h3>My AI Car Assistant</h3>
-    <p class="muted">An AI assistant and robotics project created by MUJCODING.</p>
-    <div class="v2-grid">
-      <div class="v2-card"><strong>Project</strong><span class="v2-status">MYRA — My AI Car Assistant</span></div>
-      <div class="v2-card"><strong>Creator</strong><span class="v2-status">MUJCODING</span></div>
-      <div class="v2-card"><strong>Current capabilities</strong><span class="v2-status">AI chat, voice, multilingual interaction, memory, GPS display and car simulation</span></div>
-      <div class="v2-card"><strong>Hardware status</strong><span class="v2-status">Simulation only — no physical motors or ESP32 connected</span></div>
-    </div>
-    <p class="small">MYRA is being developed toward a future intelligent robotics platform. Features shown as simulation or planned architecture are not active physical robot capabilities.</p>
-  </section>
-</div>
-
-<nav class="app-nav" aria-label="Main navigation">
-  <button type="button" data-page="homePage" aria-current="page"><span class="nav-icon">⌂</span>Home</button>
-  <button type="button" data-page="settingsPage"><span class="nav-icon">⚙</span>Settings</button>
-  <button type="button" data-page="themePage"><span class="nav-icon">🎨</span>Theme</button>
-  <button type="button" data-page="aboutPage"><span class="nav-icon">ⓘ</span>About</button>
-</nav>
+<section class="panel">
+<strong>Privacy &amp; safety</strong>
+<p class="small">
+Never share passwords, API keys, or other private secrets with MYRA or any chat assistant.
+</p>
+</section>
 </main>
 
 <script>
@@ -311,9 +264,12 @@ let data = {
   preferredLanguage: "auto",
   personality: "adaptive",
   voicePreference: "male",
-  voiceNamePreference: "",
-  voiceRate: 1.04,
-  voiceVolume: 0.90,
+  myraMainVoiceURI: "",
+  voiceGenderByLanguage: {ar:"male",fr:"male",en:"male",yo:"male",pcm:"male"},
+  voiceByLanguage: {},
+  themePreference: "midnight",
+  speechRate: 0.95,
+  speechVolume: 1,
   mapLayerPreference: "satellite",
   commandLog: []
 };
@@ -341,9 +297,12 @@ function load() {
     if (!data.personality) data.personality = "adaptive";
     if (!["male", "female"].includes(data.voicePreference)) data.voicePreference = "male";
     if (!data.mapLayerPreference) data.mapLayerPreference = "satellite";
-    if (typeof data.voiceNamePreference !== "string") data.voiceNamePreference = "";
-    if (!Number.isFinite(Number(data.voiceRate))) data.voiceRate = 1.04;
-    if (!Number.isFinite(Number(data.voiceVolume))) data.voiceVolume = 0.90;
+    if (!data.voiceGenderByLanguage || typeof data.voiceGenderByLanguage !== "object") data.voiceGenderByLanguage = {ar:"male",fr:"male",en:"male",yo:"male",pcm:"male"};
+    if (!data.voiceByLanguage || typeof data.voiceByLanguage !== "object") data.voiceByLanguage = {};
+    if (typeof data.myraMainVoiceURI !== "string") data.myraMainVoiceURI = "";
+    if (!data.themePreference) data.themePreference = "midnight";
+    if (!Number.isFinite(Number(data.speechRate))) data.speechRate = 0.95;
+    if (!Number.isFinite(Number(data.speechVolume))) data.speechVolume = 1;
     if (!data.language) data.language = "en";
 
     $("memoryStatus").textContent = "Memory: on";
@@ -445,56 +404,74 @@ let cachedSpeechVoices = [];
 function refreshSpeechVoices() {
   if (!window.speechSynthesis) return;
   cachedSpeechVoices = speechSynthesis.getVoices() || [];
-  const voiceSelect = $("voiceNamePreference");
-  if (voiceSelect) {
-    const previous = data.voiceNamePreference || "";
-    voiceSelect.replaceChildren(new Option("Automatic best match", ""));
-    cachedSpeechVoices.forEach(v => voiceSelect.add(new Option(v.name + " (" + v.lang + ")", v.name + "|" + v.lang)));
-    voiceSelect.value = previous;
-    if (voiceSelect.value !== previous) { data.voiceNamePreference = ""; voiceSelect.value = ""; }
-  }
+  populateInstalledVoicePicker();
   updateVoicePreferenceStatus();
 }
-function chooseMyraVoice(locale, preference) {
+function voiceBaseLanguage(locale) { return String(locale || "en").split("-")[0].toLowerCase(); }
+function likelyMaleVoice(voice) {
+  return /male|man|david|mark|guy|daniel|james|ryan|george|thomas|alex|andrew|aaron|liam|oliver|arthur|henri|paul|thomas/i.test(voice?.name || "");
+}
+function chooseMyraVoice(locale) {
   if (!window.speechSynthesis) return null;
   const voices = cachedSpeechVoices.length ? cachedSpeechVoices : speechSynthesis.getVoices();
   if (!voices.length) return null;
-  if (data.voiceNamePreference) {
-    const exact = voices.find(v => v.name + "|" + v.lang === data.voiceNamePreference);
-    if (exact) return exact;
+  const base = voiceBaseLanguage(locale);
+  const languageVoices = voices.filter(v => voiceBaseLanguage(v.lang) === base);
+  if (!languageVoices.length) return null;
+
+  // Use the selected main voice whenever it natively supports this language.
+  const mainURI = data.myraMainVoiceURI;
+  if (mainURI) {
+    const main = languageVoices.find(v => v.voiceURI === mainURI);
+    if (main) return main;
   }
-  const base = String(locale || "en").split("-")[0].toLowerCase();
-  const gender = preference === "female" ? "female" : "male";
-  const genderNames = gender === "female"
-    ? /female|woman|zira|susan|samantha|karen|victoria|aria|jenny|libby|natasha|hazel|sara|sonia|google uk english female/i
-    : /male|man|david|mark|guy|daniel|james|ryan|george|thomas|alex|andrew|aaron|google uk english male/i;
-  // Score all available voices instead of selecting the first match. A language match
-  // is important, but an explicitly labelled gender match takes priority.
-  let best = null;
-  let bestScore = -Infinity;
-  for (const voice of voices) {
-    const name = String(voice.name || "");
-    const langMatch = String(voice.lang || "").toLowerCase().startsWith(base);
-    const genderMatch = genderNames.test(name);
-    const score = (genderMatch ? 100 : 0) + (langMatch ? 30 : 0) + (voice.default ? 2 : 0) + (voice.localService ? 1 : 0);
-    if (score > bestScore) { best = voice; bestScore = score; }
+  // Otherwise keep the same male identity preference, but prioritize correct language pronunciation.
+  return languageVoices.find(likelyMaleVoice)
+    || languageVoices.find(v => v.default && likelyMaleVoice(v))
+    || languageVoices.find(v => v.default)
+    || languageVoices[0];
+}
+function populateInstalledVoicePicker() {
+  const picker = $("installedVoicePicker");
+  if (!picker) return;
+  const saved = data.myraMainVoiceURI || "";
+  picker.replaceChildren();
+  if (!cachedSpeechVoices.length) {
+    const option = document.createElement("option"); option.value = ""; option.textContent = "Loading installed voices…"; picker.append(option); return;
   }
-  return best;
+  const sorted = [...cachedSpeechVoices].sort((a,b) => {
+    const am = likelyMaleVoice(a) ? 0 : 1, bm = likelyMaleVoice(b) ? 0 : 1;
+    return am-bm || String(a.lang).localeCompare(String(b.lang)) || String(a.name).localeCompare(String(b.name));
+  });
+  sorted.forEach(voice => {
+    const option = document.createElement("option");
+    option.value = voice.voiceURI;
+    option.textContent = voice.name + " — " + voice.lang + (likelyMaleVoice(voice) ? " (male-name match)" : "") + (voice.default ? " (device default)" : "");
+    picker.append(option);
+  });
+  if (saved && sorted.some(v => v.voiceURI === saved)) picker.value = saved;
+  else {
+    const arabicMale = sorted.find(v => voiceBaseLanguage(v.lang) === "ar" && likelyMaleVoice(v));
+    const arabicDefault = sorted.find(v => voiceBaseLanguage(v.lang) === "ar");
+    const firstMale = sorted.find(likelyMaleVoice);
+    const initial = arabicMale || arabicDefault || firstMale || sorted[0];
+    picker.value = initial.voiceURI;
+    if (!data.myraMainVoiceURI) { data.myraMainVoiceURI = initial.voiceURI; save(); }
+  }
 }
 function updateVoicePreferenceStatus() {
   const status = $("voicePreferenceStatus");
   if (!status) return;
-  const locale = getSpeechLocale(data.language || "en");
-  const preference = data.voicePreference === "female" ? "female" : "male";
-  const chosen = chooseMyraVoice(locale, preference);
-  const voices = cachedSpeechVoices;
-  if (!voices.length) {
-    status.textContent = "Loading the voices installed on your phone or browser. If the selected voice is unavailable, install another speech voice in your device settings.";
-  } else if (chosen) {
-    const nameLooksRight = preference === "female"
-      ? /female|woman|zira|susan|samantha|karen|victoria|aria|jenny|libby|natasha|hazel|sara|sonia/i.test(chosen.name || "")
-      : /male|man|david|mark|guy|daniel|james|ryan|george|thomas|alex|andrew|aaron/i.test(chosen.name || "");
-    status.textContent = "MYRA is set to " + preference + ". Device voice: " + chosen.name + " (" + chosen.lang + "). " + (nameLooksRight ? "The selected voice appears to match." : "Your device does not clearly label this voice's gender, so the result may not sound like the selected gender. Add a suitable voice in your phone's text-to-speech settings for a better match.");
+  const language = $("voiceLanguagePicker")?.value || voiceBaseLanguage(getSpeechLocale(data.language || "en"));
+  const resolved = chooseMyraVoice(getSpeechLocale(language));
+  const main = cachedSpeechVoices.find(v => v.voiceURI === data.myraMainVoiceURI);
+  if (!cachedSpeechVoices.length) {
+    status.textContent = "Waiting for your device's installed speech voices. The voice list may take a moment to load.";
+  } else if (!resolved) {
+    status.textContent = "No installed " + language.toUpperCase() + " voice was found. MYRA will use text on screen until a suitable device voice is available.";
+  } else {
+    const same = main && voiceBaseLanguage(main.lang) === voiceBaseLanguage(getSpeechLocale(language));
+    status.textContent = "MYRA voice for " + language.toUpperCase() + ": " + resolved.name + " (" + resolved.lang + "). " + (same ? "Using your main voice." : "Using a language-matched fallback to keep pronunciation clear.");
   }
 }
 
@@ -527,10 +504,12 @@ function say(text, topic = null, question = null, existingBubble = null) {
   const utterance = new SpeechSynthesisUtterance(spokenText);
   const locale = getSpeechLocale(data.language || "en");
   utterance.lang = locale;
-  utterance.rate = Number(data.voiceRate || 1.04);
-  utterance.volume = Number(data.voiceVolume || 0.90);
+  utterance.rate = Number(data.speechRate || 0.95);
+  utterance.volume = Number(data.speechVolume ?? 1);
   utterance.pitch = 1;
-  const chosenVoice = chooseMyraVoice(locale, data.voicePreference || "male");
+  const baseLanguage = voiceBaseLanguage(locale);
+  const languageKey = data.language || baseLanguage;
+  const chosenVoice = chooseMyraVoice(locale);
   if (chosenVoice) utterance.voice = chosenVoice;
   $("status").textContent = "Speaking…";
   utterance.onend = () => { $("status").textContent = "Ready when you are."; };
@@ -850,6 +829,10 @@ function clearMemory() {
     preferredLanguage: "auto",
     personality: "adaptive",
     voicePreference: "male",
+    myraMainVoiceURI: "",
+    voiceGenderByLanguage: {ar:"male",fr:"male",en:"male",yo:"male",pcm:"male"},
+    voiceByLanguage: {},
+    themePreference: "midnight",
     mapLayerPreference: "satellite",
     commandLog: []
   };
@@ -1628,146 +1611,127 @@ window.MYRA_NAVIGATION = {
   currentPosition: null
 };
 
-/* ---------------- LIVE GPS + SWITCHABLE MAP LAYERS ---------------- */
+/* ---------------- LIVE GPS + MAPLIBRE ---------------- */
 let gpsWatchId = null;
 let myraMap = null;
 let myraMarker = null;
-let activeMapLayer = null;
 let lastReverseGeocodeKey = "";
 let reverseGeocodeBusy = false;
-const MYRA_MAP_LAYERS = {
+const MYRA_MAP_STYLES = {
   satellite: {
-    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    options: {maxZoom:19, attribution:'Source: <a href="https://www.esri.com/">Esri</a>, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, and the GIS User Community'}
+    version: 8,
+    sources: {
+      imagery: {type:"raster", tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], tileSize:256, maxzoom:19, attribution:"Imagery: Esri and its imagery contributors"},
+      places: {type:"raster", tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"], tileSize:256, maxzoom:19, attribution:"Labels and boundaries: Esri"},
+      roads: {type:"raster", tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}"], tileSize:256, maxzoom:19, attribution:"Transport labels: Esri"}
+    },
+    layers:[
+      {id:"satellite",type:"raster",source:"imagery"},
+      {id:"place-labels",type:"raster",source:"places",paint:{"raster-opacity":1}},
+      {id:"road-labels",type:"raster",source:"roads",paint:{"raster-opacity":0.95}}
+    ]
   },
   standard: {
-    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    options: {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}
+    version:8,
+    sources:{osm:{type:"raster",tiles:["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],tileSize:256,maxzoom:19,attribution:"© OpenStreetMap contributors"}},
+    layers:[{id:"osm",type:"raster",source:"osm"}]
   },
   terrain: {
-    url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
-    options: {maxZoom:17, subdomains:"abc", attribution:'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | Map style &copy; <a href="https://opentopomap.org/">OpenTopoMap</a> (CC-BY-SA)'}
+    version:8,
+    sources:{topo:{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:19,attribution:"Topographic map: Esri and its contributors"}},
+    layers:[{id:"topo",type:"raster",source:"topo"}]
   }
 };
 function ensureMyraMap(lat, lon) {
-  if (!window.L) {
-    $("navigationStatus").textContent = "Map library could not load. Check your internet connection and reload MYRA.";
+  if (!window.maplibregl) {
+    $("navigationStatus").textContent = "MapLibre could not load. Check your internet connection and reload MYRA.";
     return false;
   }
   if (!myraMap) {
-    myraMap = L.map("liveMap", {zoomControl:true}).setView([lat, lon], 17);
-    window.MYRA_NAVIGATION.map = myraMap;
-    setMyraMapLayer(data.mapLayerPreference || "satellite");
-    myraMarker = L.marker([lat, lon]).addTo(myraMap).bindPopup("MYRA live GPS position");
+    myraMap = new maplibregl.Map({container:"liveMap",style:MYRA_MAP_STYLES[data.mapLayerPreference || "satellite"],center:[lon,lat],zoom:16,pitch:0,bearing:0,antialias:true});
+    myraMap.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");
+    myraMap.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");
+    myraMap.on("error", event => { if (event?.error) console.warn("MYRA map error:", event.error); });
+    myraMap.on("load", () => { if (myraMarker) myraMarker.addTo(myraMap); });
+  }
+  if (Number.isFinite(lat) && Number.isFinite(lon)) {
+    if (!myraMarker) myraMarker = new maplibregl.Marker({color:"#10b981"}).setLngLat([lon,lat]).setPopup(new maplibregl.Popup().setText("MYRA live GPS position"));
+    else myraMarker.setLngLat([lon,lat]);
+    myraMarker.addTo(myraMap);
   }
   return true;
 }
 function setMyraMapLayer(layerName) {
-  const key = MYRA_MAP_LAYERS[layerName] ? layerName : "satellite";
+  const key = MYRA_MAP_STYLES[layerName] ? layerName : "satellite";
   data.mapLayerPreference = key;
-  if (myraMap && window.L) {
-    if (activeMapLayer) myraMap.removeLayer(activeMapLayer);
-    const config = MYRA_MAP_LAYERS[key];
-    activeMapLayer = L.tileLayer(config.url, config.options).addTo(myraMap);
-    activeMapLayer.on("tileerror", () => {
-      $("navigationStatus").textContent = "Some map tiles could not load. Try another map style or check your connection.";
-    });
-    setTimeout(() => myraMap && myraMap.invalidateSize(), 100);
+  const select = $("mapLayerPreference"); if (select) select.value = key;
+  if (myraMap) {
+    const center = myraMap.getCenter(); const zoom = myraMap.getZoom(); const pitch = myraMap.getPitch(); const bearing = myraMap.getBearing();
+    myraMap.setStyle(MYRA_MAP_STYLES[key]);
+    myraMap.once("style.load", () => { myraMap.jumpTo({center,zoom,pitch,bearing}); if (myraMarker) myraMarker.addTo(myraMap); });
   }
-  const select = $("mapLayerPreference");
-  if (select) select.value = key;
   save();
 }
+function initializeMyraMapView() {
+  // Start with a city-level view so the map is visible before GPS permission is granted.
+  if (!window.maplibregl) { $("navigationStatus").textContent = "MapLibre is loading. Check your internet connection if the map stays blank."; return; }
+  if (!myraMap) {
+    myraMap = new maplibregl.Map({container:"liveMap",style:MYRA_MAP_STYLES[data.mapLayerPreference || "satellite"],center:[3.9470,7.3775],zoom:11,pitch:0,bearing:0,antialias:true});
+    myraMap.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");
+    myraMap.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");
+    myraMap.on("error", event => { if (event?.error) console.warn("MYRA map error:",event.error); });
+  }
+}
 async function updateGpsAddress(lat, lon) {
-  // Only use the current, user-permitted phone position. The free client-side
-  // reverse-geocoding service receives these coordinates to return address text.
   const key = lat.toFixed(4) + "," + lon.toFixed(4);
   if (key === lastReverseGeocodeKey || reverseGeocodeBusy) return;
-  lastReverseGeocodeKey = key;
-  reverseGeocodeBusy = true;
+  lastReverseGeocodeKey = key; reverseGeocodeBusy = true;
   $("gpsAddress").textContent = "Finding nearby area and city…";
   try {
     const url = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + encodeURIComponent(lat) + "&longitude=" + encodeURIComponent(lon) + "&localityLanguage=en";
-    const response = await fetch(url, {headers:{"Accept":"application/json"}});
+    const response = await fetch(url,{headers:{"Accept":"application/json"}});
     if (!response.ok) throw new Error("Address lookup unavailable");
     const place = await response.json();
-    const parts = [
-      place.locality || place.city || place.localityInfo?.administrative?.find(x => /city|town|village|suburb/i.test(x.description || ""))?.name,
-      place.city && place.city !== place.locality ? place.city : "",
-      place.principalSubdivision,
-      place.postcode,
-      place.countryName
-    ].filter((value, index, array) => value && array.indexOf(value) === index);
+    const parts = [place.locality || place.city || place.localityInfo?.administrative?.find(x => /city|town|village|suburb/i.test(x.description || ""))?.name, place.city && place.city !== place.locality ? place.city : "", place.principalSubdivision, place.countryName].filter((v,i,a)=>v&&a.indexOf(v)===i);
     const address = parts.join(", ");
-    $("gpsAddress").textContent = address || "A street name is not available from this location lookup. The closest available area details are shown here; coordinates remain below.";
-    if (myraMarker) myraMarker.bindPopup("MYRA live GPS position<br>" + (address || "Address unavailable"));
+    $("gpsAddress").textContent = address || "Nearby place name unavailable; coordinates are shown below.";
+    if (myraMarker) myraMarker.setPopup(new maplibregl.Popup().setText("MYRA live GPS position — " + (address || "place name unavailable")));
     window.MYRA_NAVIGATION.currentAddress = address;
-  } catch (error) {
-    $("gpsAddress").textContent = "Address lookup unavailable. GPS coordinates and satellite map are still working.";
-    lastReverseGeocodeKey = "";
-  } finally {
-    reverseGeocodeBusy = false;
-  }
+  } catch (error) { $("gpsAddress").textContent = "Place-name lookup unavailable. Your GPS coordinates and map can still work."; lastReverseGeocodeKey = ""; }
+  finally { reverseGeocodeBusy = false; }
 }
-
 function renderGpsPosition(position) {
-  const c = position.coords;
-  const lat = Number(c.latitude);
-  const lon = Number(c.longitude);
-  const accuracy = Number(c.accuracy);
+  const c = position.coords, lat = Number(c.latitude), lon = Number(c.longitude), accuracy = Number(c.accuracy);
   $("gpsCoordinates").textContent = lat.toFixed(6) + ", " + lon.toFixed(6);
-  updateGpsAddress(lat, lon);
+  updateGpsAddress(lat,lon);
   $("gpsAccuracy").textContent = Number.isFinite(accuracy) ? "±" + Math.round(accuracy) + " metres" : "Unknown";
   $("gpsUpdated").textContent = new Date(position.timestamp || Date.now()).toLocaleString();
-  if (ensureMyraMap(lat, lon)) {
-    myraMap.setView([lat, lon], Math.max(myraMap.getZoom(), 16));
-    if (myraMarker) myraMarker.setLatLng([lat, lon]);
-  }
-  // Open the current live GPS coordinates directly in Google Maps.
-  $("openMapLink").href = "https://www.google.com/maps?q=" + encodeURIComponent(lat + "," + lon);
-  $("navigationStatus").textContent = "Live GPS active. Map layer: " + (data.mapLayerPreference || "satellite") + ". Position updates as your device reports movement.";
+  if (ensureMyraMap(lat,lon)) { myraMap.easeTo({center:[lon,lat],zoom:Math.max(myraMap.getZoom(),16),duration:700}); if (myraMarker) myraMarker.setLngLat([lon,lat]); }
+  $("openMapLink").href = "https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lon+"#map=17/"+lat+"/"+lon;
+  $("navigationStatus").textContent = "Live GPS active. Map style: " + (data.mapLayerPreference || "satellite") + ".";
+  $("mapShortStatus").textContent = "Live GPS active · " + ($("gpsAddress").textContent || "Position updating");
   window.MYRA_NAVIGATION.gpsEnabled = true;
-  window.MYRA_NAVIGATION.currentPosition = {latitude:lat, longitude:lon, accuracy:accuracy, timestamp:position.timestamp || Date.now()};
+  window.MYRA_NAVIGATION.currentPosition = {latitude:lat,longitude:lon,accuracy,timestamp:position.timestamp||Date.now()};
 }
 function startLiveGps() {
-  if (!navigator.geolocation) {
-    $("navigationStatus").textContent = "This browser does not support GPS location. Try an updated browser on a device with location services.";
-    return;
-  }
-  if (!window.isSecureContext) {
-    $("navigationStatus").textContent = "GPS needs a secure HTTPS website. Open MYRA using its HTTPS address.";
-    return;
-  }
+  if (!navigator.geolocation) { $("navigationStatus").textContent = "This browser does not support GPS location."; return; }
+  if (!window.isSecureContext) { $("navigationStatus").textContent = "GPS needs a secure HTTPS website. Open MYRA using its HTTPS address."; return; }
   if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
   $("navigationStatus").textContent = "Requesting location permission…";
-  gpsWatchId = navigator.geolocation.watchPosition(renderGpsPosition, error => {
-    const messages = {1:"Location permission was denied. Allow location access in your browser settings.",2:"Your position is unavailable. Check device location services and try again.",3:"GPS timed out. Try again where your phone has a clearer location signal."};
-    $("navigationStatus").textContent = messages[error.code] || "Unable to read your location.";
-  }, {enableHighAccuracy:true, maximumAge:3000, timeout:20000});
+  gpsWatchId = navigator.geolocation.watchPosition(renderGpsPosition,error=>{const messages={1:"Location permission was denied. Allow location access in browser settings.",2:"Your position is unavailable. Check device location services.",3:"GPS timed out. Try again where your phone has a clearer signal."};$("navigationStatus").textContent=messages[error.code]||"Unable to read your location.";},{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
 }
 function stopLiveGps() {
   if (gpsWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(gpsWatchId);
-  gpsWatchId = null;
-  window.MYRA_NAVIGATION.gpsEnabled = false;
-  window.MYRA_NAVIGATION.currentPosition = null;
-  $("navigationStatus").textContent = "GPS stopped. MYRA is no longer watching your location.";
-  $("gpsAddress").textContent = "GPS stopped";
-  $("gpsCoordinates").textContent = "Not available";
-  $("gpsAccuracy").textContent = "—";
-  $("gpsUpdated").textContent = "—";
-  if (myraMarker && myraMap) myraMap.removeLayer(myraMarker);
-  myraMarker = null;
+  gpsWatchId=null; window.MYRA_NAVIGATION.gpsEnabled=false; window.MYRA_NAVIGATION.currentPosition=null;
+  $("navigationStatus").textContent="GPS stopped. MYRA is no longer watching your location.";
+  $("gpsAddress").textContent="GPS stopped"; $("gpsCoordinates").textContent="Not available"; $("gpsAccuracy").textContent="—"; $("gpsUpdated").textContent="—";
+  if (myraMarker) { myraMarker.remove(); myraMarker=null; }
 }
-$("startGps").addEventListener("click", startLiveGps);
-$("stopGps").addEventListener("click", stopLiveGps);
-$("mapLayerPreference").addEventListener("change", event => {
-  setMyraMapLayer(event.target.value);
-  if (window.MYRA_NAVIGATION.currentPosition) {
-    const p = window.MYRA_NAVIGATION.currentPosition;
-    ensureMyraMap(p.latitude, p.longitude);
-    $("navigationStatus").textContent = "Map style changed to " + event.target.value + ".";
-  }
-});
+$("startGps").addEventListener("click",startLiveGps);
+$("stopGps").addEventListener("click",stopLiveGps);
+$("mapLayerPreference").addEventListener("change",event=>setMyraMapLayer(event.target.value));
+$("tiltMap").addEventListener("click",()=>{if(!myraMap){$("navigationStatus").textContent="Start GPS first to load the map.";return;}myraMap.easeTo({pitch:55,bearing:-18,duration:700});$("mapShortStatus").textContent="Angled map view. This is a tilted map perspective, not Street View.";});
+$("topMap").addEventListener("click",()=>{if(!myraMap){$("navigationStatus").textContent="Start GPS first to load the map.";return;}myraMap.easeTo({pitch:0,bearing:0,duration:700});$("mapShortStatus").textContent="Top-down map view.";});
 
 window.refreshMyraAfterCloudLoad = function() {
   save();
@@ -1781,8 +1745,6 @@ function refreshV2Status() {
   if ($("roboticsStatus")) $("roboticsStatus").textContent = "Simulation only • ESP32 disconnected";
   if ($("languagePreference")) $("languagePreference").value = data.preferredLanguage || "auto";
   if ($("personalityPreference")) $("personalityPreference").value = data.personality || "adaptive";
-  if (!["male", "female"].includes(data.voicePreference)) data.voicePreference = "male";
-  if ($("voicePreference")) $("voicePreference").value = data.voicePreference;
   if ($("mapLayerPreference")) $("mapLayerPreference").value = data.mapLayerPreference || "satellite";
   updateVoicePreferenceStatus();
   if ($("commandLog")) $("commandLog").textContent = (data.commandLog || []).map(x => x.time + " — " + x.command + ": " + x.message).join("\n") || "No commands yet.";
@@ -2332,6 +2294,23 @@ $("clearChat").addEventListener("click", () => {
 load();
 updateSpeechButton();
 refreshV2Status();
+if ($("mapLayerPreference")) $("mapLayerPreference").value = data.mapLayerPreference || "satellite";
+function applyMyraTheme(theme) {
+  const allowed = ["midnight","light","purple","green","ocean","graphite"];
+  const chosen = allowed.includes(theme) ? theme : "midnight";
+  document.body.dataset.theme = chosen;
+  data.themePreference = chosen;
+  if ($("themePreference")) $("themePreference").value = chosen;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", ({midnight:"#101827",light:"#f1f5f9",purple:"#171126",green:"#10251d",ocean:"#0c2234",graphite:"#211f1c"})[chosen]);
+}
+applyMyraTheme(data.themePreference || "midnight");
+$("themePreference").addEventListener("change", e => { applyMyraTheme(e.target.value); save(); });
+$("speechRate").value = String(data.speechRate || 0.95);
+$("speechVolume").value = String(data.speechVolume ?? 1);
+$("speechRate").addEventListener("input", e => { data.speechRate=Number(e.target.value); save(); });
+$("speechVolume").addEventListener("input", e => { data.speechVolume=Number(e.target.value); save(); });
+$("voiceLanguagePicker").addEventListener("change", () => updateVoicePreferenceStatus());
+$("installedVoicePicker").addEventListener("change", e => { if(e.target.value){data.myraMainVoiceURI=e.target.value;data.voicePreference="male";save();updateVoicePreferenceStatus();} });
 
 $("languagePreference").addEventListener("change", event => {
   data.preferredLanguage = event.target.value;
@@ -2344,57 +2323,21 @@ $("personalityPreference").addEventListener("change", event => {
   save(); refreshV2Status();
   add("Assistant", "Conversation style saved. I'll use this style in future replies on this device.");
 });
-$("voicePreference").addEventListener("change", event => {
-  data.voicePreference = event.target.value;
-  save(); updateVoicePreferenceStatus();
-  $("status").textContent = event.target.value.charAt(0).toUpperCase() + event.target.value.slice(1) + " voice preference saved.";
-});
-$("voiceNamePreference").addEventListener("change", event => { data.voiceNamePreference = event.target.value; save(); updateVoicePreferenceStatus(); });
-$("voiceRate").addEventListener("input", event => { data.voiceRate = Number(event.target.value); $("voiceRateValue").textContent = data.voiceRate.toFixed(2) + "×"; save(); });
-$("voiceVolume").addEventListener("input", event => { data.voiceVolume = Number(event.target.value); $("voiceVolumeValue").textContent = Math.round(data.voiceVolume*100) + "%"; save(); });
-$("reloadVoices").addEventListener("click", refreshSpeechVoices);
 $("previewVoice").addEventListener("click", () => {
-  const sample = data.language === "fr" ? "Bonjour. Je suis MYRA, votre assistant." : data.language === "ar" ? "مرحباً، أنا مايرا، مساعدتك الذكية." : data.language === "yo" ? "Ẹ káàbọ̀. Èmi ni MYRA, olùrànlọ́wọ́ yín." : data.language === "pcm" ? "Hello, na MYRA be this. I dey ready to help you." : "Hello. I'm MYRA, your AI car assistant. How can I help you today?";
-  if (window.speechSynthesis) {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(cleanTextForSpeech(sample));
-    u.lang = getSpeechLocale(data.language || "en");
-    u.rate = Number(data.voiceRate || 1.04);
-    u.volume = Number(data.voiceVolume || 0.90);
-    u.pitch = 1;
-    const v = chooseMyraVoice(u.lang, data.voicePreference === "female" ? "female" : "male");
-    if (v) u.voice = v;
-    speechSynthesis.speak(u);
-  } else {
-    $("voicePreferenceStatus").textContent = "Speech synthesis is not supported by this browser.";
-  }
+  const lang=$("voiceLanguagePicker").value;
+  const samples={ar:"مرحباً، أنا مايرا، مساعدتك الذكية.",fr:"Bonjour. Je suis MYRA, votre assistante. Comment puis-je vous aider ?",yo:"Ẹ káàbọ̀. Èmi ni MYRA, olùrànlọ́wọ́ yín.",pcm:"Hello, na MYRA be this. I dey ready to help you.",en:"Hello. I'm MYRA, your AI car assistant. How can I help you today?"};
+  const locale=getSpeechLocale(lang);
+  if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(samples[lang]||samples.en);u.lang=locale;u.rate=Number(data.speechRate||0.95);u.volume=Number(data.speechVolume??1);u.pitch=1;const v=chooseMyraVoice(locale);if(v)u.voice=v;speechSynthesis.speak(u);}
+  else $("voicePreferenceStatus").textContent="Speech synthesis is not supported by this browser.";
 });
+
 if (window.speechSynthesis) {
+  $("voiceLanguagePicker").value = "ar";
   refreshSpeechVoices();
   speechSynthesis.addEventListener ? speechSynthesis.addEventListener("voiceschanged", refreshSpeechVoices) : (speechSynthesis.onvoiceschanged = refreshSpeechVoices);
 }
 
-let smartSetupPrevious = null;
-$("applySmartSetup").addEventListener("click", () => {
-  smartSetupPrevious = {theme: document.body.dataset.theme || "dark", preferredLanguage:data.preferredLanguage, voiceRate:data.voiceRate, voiceVolume:data.voiceVolume, voiceNamePreference:data.voiceNamePreference};
-  data.preferredLanguage = "auto";
-  data.voiceRate = 1.04;
-  data.voiceVolume = 0.90;
-  data.voiceNamePreference = "";
-  $("languagePreference").value = "auto";
-  $("voiceRate").value = "1.04"; $("voiceRateValue").textContent = "1.04×";
-  $("voiceVolume").value = "0.90"; $("voiceVolumeValue").textContent = "90%";
-  window.MYRA_applyTheme("dark");
-  save(); refreshV2Status(); updateVoicePreferenceStatus();
-  $("smartSetupStatus").textContent = "Recommended preferences applied. Your saved memories, chat history, Firebase data and privacy choices were left unchanged.";
-});
-$("undoSmartSetup").addEventListener("click", () => {
-  if (!smartSetupPrevious) { $("smartSetupStatus").textContent = "There are no recent Smart Setup changes to restore in this session."; return; }
-  data.preferredLanguage = smartSetupPrevious.preferredLanguage; data.voiceRate = smartSetupPrevious.voiceRate; data.voiceVolume = smartSetupPrevious.voiceVolume; data.voiceNamePreference = smartSetupPrevious.voiceNamePreference;
-  $("languagePreference").value = data.preferredLanguage || "auto"; $("voiceRate").value = String(data.voiceRate); $("voiceRateValue").textContent = Number(data.voiceRate).toFixed(2)+"×"; $("voiceVolume").value = String(data.voiceVolume); $("voiceVolumeValue").textContent = Math.round(data.voiceVolume*100)+"%";
-  window.MYRA_applyTheme(smartSetupPrevious.theme); save(); refreshV2Status(); updateVoicePreferenceStatus();
-  $("smartSetupStatus").textContent = "Your previous preferences have been restored."; smartSetupPrevious = null;
-});
+initializeMyraMapView();
 
 data.messages.forEach(message => {
   add(message.who, message.text, false);
@@ -2568,50 +2511,6 @@ $("voiceStatus").textContent =
   console.log("Answer service initialized.");
   console.log("Cloud memory connection attempted; availability depends on Firebase Auth and Firestore setup.");
 
-</script>
-
-
-<script>
-/* MYRA navigation and appearance controls */
-(function(){
-  const pageIds = ["homePage","settingsPage","themePage","aboutPage"];
-  const navButtons = Array.from(document.querySelectorAll(".app-nav [data-page]"));
-  function showPage(id){
-    if(!pageIds.includes(id)) return;
-    pageIds.forEach(pageId=>{
-      const page=document.getElementById(pageId);
-      if(page) page.classList.toggle("active",pageId===id);
-    });
-    navButtons.forEach(button=>{
-      if(button.dataset.page===id) button.setAttribute("aria-current","page");
-      else button.removeAttribute("aria-current");
-    });
-    window.scrollTo({top:0,behavior:"smooth"});
-    if(id==="homePage" && window.MYRA_NAVIGATION && window.MYRA_NAVIGATION.map){
-      setTimeout(()=>window.MYRA_NAVIGATION.map.invalidateSize(),120);
-    }
-  }
-  navButtons.forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
-  const allowedThemes=["dark","light","purple","green","ocean"];
-  function setTheme(theme){
-    if(!allowedThemes.includes(theme)) theme="dark";
-    document.body.dataset.theme=theme;
-    try{localStorage.setItem("myra_theme",theme)}catch{}
-    document.querySelectorAll("[data-theme-choice]").forEach(button=>{
-      button.setAttribute("aria-pressed",String(button.dataset.themeChoice===theme));
-    });
-  }
-  window.MYRA_applyTheme = setTheme;
-  document.querySelectorAll("[data-theme-choice]").forEach(button=>{
-    button.addEventListener("click",()=>setTheme(button.dataset.themeChoice));
-  });
-  let savedTheme="dark";
-  try{savedTheme=localStorage.getItem("myra_theme")||"dark"}catch{}
-  setTheme(savedTheme);
-  if ($("voiceRate")) { $("voiceRate").value = String(data.voiceRate || 1.04); $("voiceRateValue").textContent = Number(data.voiceRate || 1.04).toFixed(2)+"×"; }
-  if ($("voiceVolume")) { $("voiceVolume").value = String(data.voiceVolume || 0.90); $("voiceVolumeValue").textContent = Math.round(Number(data.voiceVolume || 0.90)*100)+"%"; }
-  window.MYRA_showPage=showPage;
-})();
 </script>
 
 </body>
