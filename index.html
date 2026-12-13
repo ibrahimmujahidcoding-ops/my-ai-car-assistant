@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
+<meta name="description" content="MYRA — voice-enabled AI car assistant with multilingual chat, GPS map and car simulation.">
 <title>MYRA — My AI Car Assistant</title>
 <link href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
@@ -84,6 +85,55 @@ body[data-theme="green"]{--page:#10251d;--surface:#19372a;--surface2:#102d22;--t
 body[data-theme="ocean"]{--page:#0c2234;--surface:#12334c;--surface2:#0d2a40;--text:#eff8ff;--muted:#c5ddeb;--border:#31566f;--accent:#7dd3fc;--accentText:#082f49;--user:#15516a;--assistant:#1d4058;--input:#f0f9ff;--inputText:#082f49;--warning:#fde68a}
 body[data-theme="graphite"]{--page:#211f1c;--surface:#302d28;--surface2:#25221e;--text:#fffaf0;--muted:#e2d8c8;--border:#5a5145;--accent:#e7bd78;--accentText:#332514;--user:#5b4934;--assistant:#423b31;--input:#fffaf0;--inputText:#211f1c;--warning:#f6d48b}
 @media(max-width:520px){.map-toolbar{grid-template-columns:1fr}.map-toolbar label{grid-column:auto}#liveMap{height:300px}}
+
+/* MYRA Studio interface layer */
+:root{--app-width:980px}
+body{padding:18px 14px 104px!important;background:radial-gradient(ellipse at 12% 0%,rgba(16,185,129,.12),transparent 38%),var(--page)!important}
+main{max-width:var(--app-width)!important}
+.myra-brand{padding:18px 18px 16px!important;margin:0 0 14px;border:1px solid var(--border);border-radius:22px;background:linear-gradient(135deg,var(--surface),var(--surface2));box-shadow:0 16px 42px rgba(0,0,0,.16)}
+.myra-brand h1{font-size:clamp(22px,5.6vw,34px)!important;letter-spacing:-.7px;line-height:1.15!important;max-width:100%;overflow-wrap:normal;word-break:normal}
+.myra-brand p{font-size:14px;opacity:.9}
+.tag{padding:5px 10px;margin:3px 4px 10px 0}
+.panel{border-radius:19px!important;padding:clamp(14px,3vw,22px)!important;margin:13px 0!important;box-shadow:0 10px 28px rgba(0,0,0,.10)}
+#chat{min-height:180px;max-height:48vh;padding:4px}
+.message{border-radius:16px!important;padding:12px 14px!important;line-height:1.55}
+#form{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:8px;align-items:center;margin-top:12px}
+#form input{min-width:0;margin:0;min-height:48px}
+#form button{margin:0;min-height:48px;padding:10px}
+.row{gap:9px}
+button,select,input{border-radius:12px!important}
+button{transition:transform .16s ease,filter .16s ease;min-height:44px}
+button:active{transform:scale(.98)}
+.car-controls{max-width:390px;gap:9px}
+.car-controls button{min-height:62px;font-size:15px}
+#liveMap{height:clamp(300px,52vh,480px)!important;border-radius:16px!important}
+.map-toolbar{grid-template-columns:1fr}
+.map-toolbar label{grid-column:auto}
+.map-view-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gps-readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0 12px}
+.gps-readout>div{padding:8px 9px;border-radius:10px;background:rgba(127,127,127,.08);min-width:0}
+.app-view{animation:myraIn .22s ease both}
+.app-view[hidden]{display:none!important}
+@keyframes myraIn{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.app-nav{position:fixed;z-index:1000;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(620px,calc(100% - 22px));display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:7px;border:1px solid var(--border);border-radius:20px;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(18px);box-shadow:0 14px 38px rgba(0,0,0,.25)}
+.app-nav button{margin:0;padding:8px 4px;min-height:52px;background:transparent!important;color:var(--muted)!important;border:1px solid transparent!important;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.app-nav button .nav-icon{font-size:18px;line-height:1.2}
+.app-nav button[aria-current="page"]{background:var(--surface2)!important;color:var(--text)!important;border-color:var(--border)!important}
+.section-kicker{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);font-weight:800;margin:0 0 5px}
+.section-heading{font-size:24px;letter-spacing:-.5px;margin:4px 0 12px}
+.feature-note{padding:13px 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface2);color:var(--muted);font-size:13px}
+#followLocation[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:1px}
+@media(max-width:520px){
+ body{padding:10px 10px 98px!important}
+ .myra-brand{padding:15px 14px!important;border-radius:18px}
+ .myra-brand h1{font-size:23px!important;max-width:100%}
+ #form{grid-template-columns:minmax(0,1fr) 94px}
+ #form button{font-size:13px}
+ .gps-readout{grid-template-columns:1fr}
+ .map-view-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .map-view-actions button{font-size:12px;padding:9px 6px}
+}
+
 </style>
 </head>
 
@@ -170,7 +220,7 @@ body[data-theme="graphite"]{--page:#211f1c;--surface:#302d28;--surface2:#25221e;
   <option value="satellite">Satellite imagery (default)</option>
   <option value="standard">Standard street map</option>
   <option value="terrain">Terrain</option>
-</select><div class="map-view-actions"><button id="tiltMap" type="button" class="secondary">Tilt view</button><button id="topMap" type="button" class="secondary">Top view</button></div></div>
+</select><div class="map-view-actions"><button id="tiltMap" type="button" class="secondary">Tilt view</button><button id="topMap" type="button" class="secondary">Top view</button><button id="followLocation" type="button" class="secondary" aria-pressed="true">Following you</button><button id="recenterMap" type="button" class="secondary">Recenter</button></div></div>
 <div id="liveMap" role="application" aria-label="Live GPS map"></div>
 <p class="small" id="mapShortStatus">Satellite map with place labels. Use Tilt view to change the viewing angle.</p>
 <details class="small map-details"><summary>Map, GPS and privacy information</summary><p>Your phone supplies the GPS position after you grant permission. Satellite imagery and map labels are provided by Esri. When GPS is enabled, the current coordinates are sent to BigDataCloud to identify the nearby locality, city, state and country. MYRA does not save live coordinates to its chat memory or Firebase. GPS requires an HTTPS website. This is a live position display, not turn-by-turn navigation; imagery and map labels may not be up to date. Tilt changes the map perspective; it does not provide Street View or guarantee 3D buildings.</p></details>
@@ -1613,6 +1663,7 @@ window.MYRA_NAVIGATION = {
 
 /* ---------------- LIVE GPS + MAPLIBRE ---------------- */
 let gpsWatchId = null;
+let gpsFollowEnabled = true;
 let myraMap = null;
 let myraMarker = null;
 let lastReverseGeocodeKey = "";
@@ -1706,7 +1757,7 @@ function renderGpsPosition(position) {
   updateGpsAddress(lat,lon);
   $("gpsAccuracy").textContent = Number.isFinite(accuracy) ? "±" + Math.round(accuracy) + " metres" : "Unknown";
   $("gpsUpdated").textContent = new Date(position.timestamp || Date.now()).toLocaleString();
-  if (ensureMyraMap(lat,lon)) { myraMap.easeTo({center:[lon,lat],zoom:Math.max(myraMap.getZoom(),16),duration:700}); if (myraMarker) myraMarker.setLngLat([lon,lat]); }
+  if (ensureMyraMap(lat,lon)) { if (myraMarker) myraMarker.setLngLat([lon,lat]); if (gpsFollowEnabled) myraMap.easeTo({center:[lon,lat],zoom:Math.max(myraMap.getZoom(),16),duration:650}); }
   $("openMapLink").href = "https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lon+"#map=17/"+lat+"/"+lon;
   $("navigationStatus").textContent = "Live GPS active. Map style: " + (data.mapLayerPreference || "satellite") + ".";
   $("mapShortStatus").textContent = "Live GPS active · " + ($("gpsAddress").textContent || "Position updating");
@@ -1732,6 +1783,24 @@ $("stopGps").addEventListener("click",stopLiveGps);
 $("mapLayerPreference").addEventListener("change",event=>setMyraMapLayer(event.target.value));
 $("tiltMap").addEventListener("click",()=>{if(!myraMap){$("navigationStatus").textContent="Start GPS first to load the map.";return;}myraMap.easeTo({pitch:55,bearing:-18,duration:700});$("mapShortStatus").textContent="Angled map view. This is a tilted map perspective, not Street View.";});
 $("topMap").addEventListener("click",()=>{if(!myraMap){$("navigationStatus").textContent="Start GPS first to load the map.";return;}myraMap.easeTo({pitch:0,bearing:0,duration:700});$("mapShortStatus").textContent="Top-down map view.";});
+$("followLocation").addEventListener("click",()=>{
+  gpsFollowEnabled = !gpsFollowEnabled;
+  $("followLocation").textContent = gpsFollowEnabled ? "Following you" : "Follow paused";
+  $("followLocation").setAttribute("aria-pressed",String(gpsFollowEnabled));
+  if (gpsFollowEnabled && window.MYRA_NAVIGATION.currentPosition) {
+    const p = window.MYRA_NAVIGATION.currentPosition;
+    myraMap.easeTo({center:[p.longitude,p.latitude],zoom:Math.max(myraMap.getZoom(),16),duration:650});
+  }
+  $("mapShortStatus").textContent = gpsFollowEnabled ? "Live marker active · map follows your position." : "Live marker active · map movement is under your control.";
+});
+$("recenterMap").addEventListener("click",()=>{
+  const p = window.MYRA_NAVIGATION.currentPosition;
+  if (!p || !myraMap) { $("navigationStatus").textContent = "Start GPS and wait for your location first."; return; }
+  gpsFollowEnabled = true;
+  $("followLocation").textContent = "Following you";
+  $("followLocation").setAttribute("aria-pressed","true");
+  myraMap.easeTo({center:[p.longitude,p.latitude],zoom:Math.max(myraMap.getZoom(),16),duration:650});
+});
 
 window.refreshMyraAfterCloudLoad = function() {
   save();
@@ -2511,6 +2580,88 @@ $("voiceStatus").textContent =
   console.log("Answer service initialized.");
   console.log("Cloud memory connection attempted; availability depends on Firebase Auth and Firestore setup.");
 
+</script>
+
+
+<script>
+(() => {
+  const main = document.querySelector("main");
+  if (!main || document.querySelector(".app-nav")) return;
+  const sections = Array.from(main.querySelectorAll(":scope > section"));
+  if (sections.length < 8) return;
+
+  const makeView = (id, title, kicker) => {
+    const view = document.createElement("div");
+    view.className = "app-view";
+    view.id = id;
+    const intro = document.createElement("div");
+    intro.innerHTML = `<p class="section-kicker">${kicker}</p><h2 class="section-heading">${title}</h2>`;
+    view.appendChild(intro);
+    main.appendChild(view);
+    return view;
+  };
+
+  const home = makeView("view-home", "Your assistant space", "MYRA / HOME");
+  const settings = makeView("view-settings", "Make MYRA yours", "PREFERENCES");
+  const themes = makeView("view-themes", "Choose your atmosphere", "APPEARANCE");
+  const about = makeView("view-about", "Built for conversation and mobility", "ABOUT MYRA");
+
+  // The first four original sections are chat, voice actions, car simulation and GPS.
+  sections.slice(0,4).forEach(node => home.appendChild(node));
+
+  // Keep the existing settings and command/architecture panels intact.
+  [sections[4], sections[5], sections[6]].forEach(node => settings.appendChild(node));
+
+  // Move the existing theme selector into its own section; its ID and saved logic remain.
+  const themeLabel = sections[5].querySelector('label[for="themePreference"]');
+  const themeSelect = sections[5].querySelector("#themePreference");
+  if (themeLabel && themeSelect) {
+    const themePanel = document.createElement("section");
+    themePanel.className = "panel";
+    themePanel.innerHTML = '<h3>App colour theme</h3><p class="small">Choose a look. Your selection is saved on this device.</p>';
+    themePanel.append(themeLabel, themeSelect);
+    themes.appendChild(themePanel);
+  }
+  // Existing privacy panel goes to About, followed by a concise product identity.
+  about.appendChild(sections[7]);
+  const identity = document.createElement("section");
+  identity.className = "panel";
+  identity.innerHTML = '<h3>MYRA — MY AI CAR ASSISTANT</h3><p class="small">A voice-enabled assistant with online answers, multilingual conversation, personal preferences, mathematics and a simulated development-car control interface.</p><div class="feature-note"><strong>Creator</strong><br>MUJCODING<br><br><strong>Hardware status</strong><br>Simulation only. No physical motors or ESP32 are connected.</div>';
+  about.appendChild(identity);
+
+  // Keep the brand and status tags visible above the active section.
+  const nav = document.createElement("nav");
+  nav.className = "app-nav";
+  nav.setAttribute("aria-label","Main navigation");
+  const items = [
+    ["home","⌂","Home","view-home"],
+    ["settings","⚙","Settings","view-settings"],
+    ["themes","◐","Theme","view-themes"],
+    ["about","ⓘ","About","view-about"]
+  ];
+  items.forEach(([key,icon,label,target], index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.target = target;
+    button.innerHTML = `<span class="nav-icon">${icon}</span><span>${label}</span>`;
+    if (index === 0) button.setAttribute("aria-current","page");
+    button.addEventListener("click", () => {
+      [home,settings,themes,about].forEach(view => view.hidden = view.id !== target);
+      nav.querySelectorAll("button").forEach(b => b.removeAttribute("aria-current"));
+      button.setAttribute("aria-current","page");
+      window.scrollTo({top:0,behavior:"smooth"});
+      if (target === "view-home" && window.myraMap && typeof window.myraMap.resize === "function") {
+        setTimeout(() => window.myraMap.resize(), 80);
+      }
+    });
+    nav.appendChild(button);
+  });
+  main.appendChild(nav);
+  settings.hidden = true;
+  themes.hidden = true;
+  about.hidden = true;
+  home.hidden = false;
+})();
 </script>
 
 </body>
