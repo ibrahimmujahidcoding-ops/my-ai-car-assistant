@@ -145,7 +145,7 @@ button:active{transform:scale(.98)}
 #navigateToDestination:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:520px){.map-search-row{grid-template-columns:minmax(0,1fr) 96px}.map-search-row input{font-size:14px;padding:10px}}
 
-/* MYRA 3.4 Navigation Studio — compact, map-first and phone responsive */
+/* MYRA 3.5 Navigation Studio — compact, map-first and phone responsive */
 .myra-map-panel{overflow:hidden}
 .map-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
 .map-heading h3{font-size:25px;letter-spacing:-.5px;margin:2px 0 4px}
@@ -254,12 +254,28 @@ button:active{transform:scale(.98)}
 .map-canvas-caption{pointer-events:none}
 @media(max-width:520px){.map-location-fab{top:10px;left:10px;min-height:40px;padding:8px 11px;font-size:12px}.map-location-status{top:57px;left:10px}}
 
+/* MYRA 3.5 mobile route layout and map-first route preview */
+.myra-route-preview{display:block!important;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden}
+.myra-route-preview>*{min-width:0;max-width:100%;box-sizing:border-box}
+.myra-route-preview .map-subheading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.myra-route-preview p,.myra-route-preview #mapRouteStatus,.myra-route-preview .guidance-instruction{overflow-wrap:anywhere;word-break:normal}
+.myra-route-preview .map-route-options{display:grid;grid-template-columns:1fr;min-width:0}
+.myra-route-preview .map-route-option{width:100%;min-width:0;white-space:normal}
+@media(max-width:520px){
+  .myra-route-preview{padding:12px}
+  .myra-route-preview .map-subheading{display:block}
+  .myra-route-preview .map-subheading .small{text-align:left}
+  .myra-route-preview .myra-guidance-panel{width:100%;min-width:0}
+  .myra-route-preview .map-guidance-actions{grid-template-columns:1fr 1fr}
+  .myra-route-preview .guidance-topline{flex-wrap:wrap}
+}
+
 </style>
 </head>
 
 <body>
 <main>
-<header class="myra-brand"><h1>🤖 MYRA — MY AI CAR ASSISTANT</h1><p class="muted">MYRA 3.4 · Smart navigation edition</p></header>
+<header class="myra-brand"><h1>🤖 MYRA — MY AI CAR ASSISTANT</h1><p class="muted">MYRA 3.6 · Smart country-aware routing edition</p></header>
 
 <span class="tag">Robot: simulation only</span>
 <span class="tag" id="memoryStatus">Memory: loading</span>
@@ -298,7 +314,7 @@ button:active{transform:scale(.98)}
 <button id="stopVoice" type="button">🔇 Stop Talking</button>
 <button id="showMemory" class="secondary" type="button">🧠 Show Memory</button>
 </div>
-<p class="small"><strong>Try saying:</strong> “MYRA, say yes”, “repeat that”, “speak slower”, “open settings”, “change to purple theme”, “show memory”, “show map”, or “stop car”. Voice commands work while Voice Input is active; MYRA is not continuously listening in the background.</p>
+
 </section>
 <section class="panel">
 <h3>Car simulation</h3>
@@ -403,7 +419,7 @@ button:active{transform:scale(.98)}
       <div><strong>Straight-line distance</strong><span id="myraStraightDistance">Waiting for both points</span></div>
       <div><strong>Road distance</strong><span id="myraRoadDistance">Calculate a route to see road distance</span></div>
     </div>
-    <p id="myraMeasureStatus" class="small">Start GPS, then tap anywhere on the map or search for a place. Drag the orange marker to fine-tune point 2.</p>
+    <p id="myraMeasureStatus" class="small">Start GPS and select a destination to see its distance.</p>
     <div class="myra-measure-actions">
       <button id="myraClearPoint" class="secondary" type="button" disabled>Clear point 2</button>
       <button id="myraFitPoints" class="secondary" type="button" disabled>Show both points</button>
@@ -432,10 +448,10 @@ button:active{transform:scale(.98)}
   </div>
 
 
-  <div class="map-route-card map-extra-tool" hidden>
-    <div class="map-subheading"><strong>Route planner</strong>
-    <p class="small">Select a destination and start GPS, then calculate a route from your current position.</p>
-    <button id="navigateToDestination" type="button" disabled>Calculate route</button>
+  <div class="map-route-card myra-route-preview" id="myraRoutePreview">
+    <div class="map-subheading"><strong>Route</strong>
+    <p class="small">Select a destination. MYRA will automatically find and display a driving route from your live location.</p>
+    <button id="navigateToDestination" type="button" disabled hidden>Refresh route</button>
     <p id="mapRouteStatus" class="small" aria-live="polite">No route calculated yet.</p>
     <div id="mapRouteAlternatives" class="map-route-options" hidden></div>
     <div id="myraNavigationPanel" class="myra-guidance-panel" hidden>
@@ -1993,6 +2009,7 @@ let myraLastAnnouncedStep = -1;
 let myraOffRouteCount = 0;
 let myraLastRerouteAt = 0;
 let myraRouteRequestBusy = false;
+let myraCrossBorderRoute = false;
 let myraGuidanceActive = false;
 let myraCurrentCategory = "";
 let myraCurrentNearbyResults = [];
@@ -2171,17 +2188,18 @@ function updateMyraDualMarkerReadout() {
   if(current){
     const meters=haversineMeters(current.latitude,current.longitude,destination.latitude,destination.longitude);
     straight.textContent=formatMyraDistance(meters);
-    $("myraMeasureStatus").textContent="Both points are marked. Drag the orange point or tap another place to move it.";
+    $("myraMeasureStatus").textContent="Your location and selected destination are marked.";
   }else{
     straight.textContent="Start GPS to measure";
     $("myraMeasureStatus").textContent="Point 2 is marked. Start GPS to add point 1 and calculate the distance.";
   }
   const route=myraRoutes[myraSelectedRouteIndex];
-  road.textContent=route?formatMyraDistance(route.distance)+" · driving estimate":"Not calculated yet";
+  road.textContent=myraCrossBorderRoute?"Not available across countries":(route?formatMyraDistance(route.distance)+" · driving estimate":"Not calculated yet");
 }
 function clearMyraDestinationPoint(){
   if(myraGuidanceActive)stopMyraGuidance(false);
   window.MYRA_NAVIGATION.destination=null;
+  myraCrossBorderRoute=false;
   if(myraDestinationMarker){myraDestinationMarker.remove();myraDestinationMarker=null;}
   myraRoutes=[];window.MYRA_NAVIGATION.routes=[];window.MYRA_NAVIGATION.selectedRoute=null;
   if(myraMap?.getSource("myra-navigation-route"))myraMap.getSource("myra-navigation-route").setData(emptyMyraGeoJSON());
@@ -2199,7 +2217,7 @@ function setMyraMapPointFromTap(lngLat){
   const lat=Number(lngLat?.lat),lon=Number(lngLat?.lng);
   if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
   setMyraDestination({latitude:lat,longitude:lon,name:"Map pin"});
-  $("mapSearchStatus").textContent="Map point selected. Drag the orange marker to adjust its position.";
+  $("mapSearchStatus").textContent="Map destination selected.";
 }
 function handleMyraDestinationDrag(){
   if(!myraDestinationMarker)return;
@@ -2209,8 +2227,8 @@ function handleMyraDestinationDrag(){
   myraRoutes=[];window.MYRA_NAVIGATION.routes=[];window.MYRA_NAVIGATION.selectedRoute=null;
   if(myraMap?.getSource("myra-navigation-route"))myraMap.getSource("myra-navigation-route").setData(emptyMyraGeoJSON());
   $("mapRouteAlternatives").replaceChildren();$("mapRouteAlternatives").hidden=true;$("myraNavigationPanel").hidden=true;
-  $("mapRouteStatus").textContent="Point moved. Calculate a new road route if needed.";
-  $("mapSearchStatus").textContent="Selected point moved to a new coordinate.";
+  $("mapRouteStatus").textContent="Destination updated. Finding the new route…";
+  $("mapSearchStatus").textContent="Destination position updated.";
   updateMyraDualMarkerReadout();
 }
 function mapEscapeText(value) { return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char])); }
@@ -2231,6 +2249,8 @@ async function updateGpsAddress(lat,lon) {
     $("gpsAddress").textContent=address||"Area name unavailable; coordinates are shown.";
     if(myraMarker)myraMarker.setPopup(new maplibregl.Popup().setText("MYRA live GPS position — "+(address||"place name unavailable")));
     window.MYRA_NAVIGATION.currentAddress=address;
+    window.MYRA_NAVIGATION.currentCountryCode=String(place.countryCode||place.countryCodeISO||"").toLowerCase();
+    if(window.MYRA_NAVIGATION.destination && !myraRoutes.length && !myraRouteRequestBusy)calculateMyraRoute({automatic:true});
   }catch(error){$("gpsAddress").textContent="Place-name lookup unavailable; GPS can still work.";lastReverseGeocodeKey="";lastReverseGeocodeAt=Date.now()-12000;}
   finally{reverseGeocodeBusy=false;}
 }
@@ -2255,6 +2275,9 @@ function renderGpsPosition(position) {
   $("myraLocationQuickStatus").textContent="Your live location · green marker";
   $("mapShortStatus").textContent="Live position updating · "+($("gpsAddress").textContent||"GPS active");
   updateMyraDualMarkerReadout();
+  if(window.MYRA_NAVIGATION.destination && !myraRoutes.length && !myraCrossBorderRoute && !myraRouteRequestBusy){
+    calculateMyraRoute({automatic:true});
+  }
   if(myraGuidanceActive)updateMyraNavigationProgress(current);
 }
 function startLiveGps() {
@@ -2302,7 +2325,8 @@ function setMyraDestination(place,saveHistory=true) {
   if(myraMap?.getSource("myra-navigation-route"))myraMap.getSource("myra-navigation-route").setData(emptyMyraGeoJSON());
   $("mapRouteAlternatives").replaceChildren();$("mapRouteAlternatives").hidden=true;$("myraNavigationPanel").hidden=true;
   $("mapRouteStatus").textContent="New destination selected. Calculate a new route.";
-  window.MYRA_NAVIGATION.destination={latitude:lat,longitude:lon,name};
+  window.MYRA_NAVIGATION.destination={latitude:lat,longitude:lon,name,countryCode:String(place.address?.country_code||place.countryCode||"").toLowerCase()};
+  myraCrossBorderRoute=false;
   if(!myraDestinationMarker){
     myraDestinationMarker=new maplibregl.Marker({color:"#f59e0b",draggable:true})
       .setPopup(new maplibregl.Popup().setText("MYRA point 2 — drag to move this point"));
@@ -2321,9 +2345,16 @@ function setMyraDestination(place,saveHistory=true) {
   $("navigateToDestination").disabled=!window.MYRA_NAVIGATION.currentPosition;
   $("openGoogleTraffic").disabled=false;
   $("saveMapPlace").disabled=false;
-  $("mapSearchStatus").textContent="Selected: "+name+". Drag point 2 or calculate a road route.";
+  $("mapSearchStatus").textContent="Selected: "+name+". Finding your route automatically…";
   updateMyraDualMarkerReadout();
   if(saveHistory)saveMyraRecentSearch({name,latitude:lat,longitude:lon});
+  // Automatically request GPS if needed, then calculate and draw the route.
+  if(window.MYRA_NAVIGATION.currentPosition){
+    calculateMyraRoute({automatic:true});
+  }else{
+    $("mapRouteStatus").textContent="Getting your live location so MYRA can find the route…";
+    startLiveGps();
+  }
   return window.MYRA_NAVIGATION.destination;
 }
 function renderMyraSearchResults(results) {
@@ -2525,15 +2556,50 @@ function selectMyraRoute(index) {
   $("openGoogleTraffic").disabled=false;
   updateMyraDualMarkerReadout();
 }
+async function resolveMyraCountryCode(lat,lon,knownCode=""){
+  const known=String(knownCode||"").trim().toLowerCase();
+  if(known)return known;
+  const url="https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="+encodeURIComponent(lat)+"&longitude="+encodeURIComponent(lon)+"&localityLanguage=en";
+  const response=await fetch(url,{headers:{"Accept":"application/json"}});
+  if(!response.ok)throw new Error("Could not verify the country for route selection.");
+  const data=await response.json();
+  return String(data.countryCode||data.countryCodeISO||"").trim().toLowerCase();
+}
+function drawMyraStraightCrossBorderLine(current,destination){
+  const source=myraMap?.getSource("myra-navigation-route");
+  if(!source)return;
+  source.setData({type:"FeatureCollection",features:[{type:"Feature",properties:{mode:"straight-line-cross-border"},geometry:{type:"LineString",coordinates:[[current.longitude,current.latitude],[destination.longitude,destination.latitude]]}}]});
+  routeFitBounds({geometry:{type:"LineString",coordinates:[[current.longitude,current.latitude],[destination.longitude,destination.latitude]]}});
+}
 async function calculateMyraRoute(options={}) {
   const destination=window.MYRA_NAVIGATION.destination,current=window.MYRA_NAVIGATION.currentPosition;
   const status=$("mapRouteStatus");
   if(!destination){status.textContent="Search for and select a destination first.";return;}
   if(!current){status.textContent="Start live GPS and wait for a position before calculating a route.";startLiveGps();return;}
   if(myraRouteRequestBusy)return;
-  myraRouteRequestBusy=true;$("navigateToDestination").disabled=true;status.textContent=options.reroute?"You moved away from the route. Recalculating…":"Calculating driving routes…";
+  myraRouteRequestBusy=true;$("navigateToDestination").disabled=true;status.textContent=options.reroute?"You moved away from the route. Recalculating…":(options.automatic?"Finding the best available driving route…":"Calculating driving routes…");
   try{
     const wait=Math.max(0,1050-(Date.now()-lastRouteRequestAt));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));lastRouteRequestAt=Date.now();
+    const [originCountry,destinationCountry]=await Promise.all([
+      resolveMyraCountryCode(current.latitude,current.longitude,window.MYRA_NAVIGATION.currentCountryCode),
+      resolveMyraCountryCode(destination.latitude,destination.longitude,destination.countryCode)
+    ]);
+    if(!originCountry||!destinationCountry)throw new Error("MYRA could not verify both countries, so it did not guess which route type to use. Try again when internet is available.");
+    if(originCountry!==destinationCountry){
+      myraCrossBorderRoute=true;
+      myraRoutes=[];window.MYRA_NAVIGATION.routes=[];window.MYRA_NAVIGATION.selectedRoute=null;
+      $("mapRouteAlternatives").replaceChildren();$("mapRouteAlternatives").hidden=true;$("myraNavigationPanel").hidden=true;
+      if(myraGuidanceActive)stopMyraGuidance(false);
+      drawMyraStraightCrossBorderLine(current,destination);
+      const distance=haversineMeters(current.latitude,current.longitude,destination.latitude,destination.longitude);
+      $("myraRoadDistance").textContent="Not available across countries";
+      $("myraStraightDistance").textContent=formatMyraDistance(distance);
+      status.textContent="Different countries detected ("+originCountry.toUpperCase()+" → "+destinationCountry.toUpperCase()+"). Showing a straight-line distance and map connection; road routing is not available across this international journey.";
+      $("openGoogleTraffic").disabled=false;
+      myraRouteRequestBusy=false;$("navigateToDestination").disabled=false;
+      return;
+    }
+    myraCrossBorderRoute=false;
     const coordinates=current.longitude+","+current.latitude+";"+destination.longitude+","+destination.latitude;
     const url=MYRA_OSRM+coordinates+"?alternatives=2&steps=true&overview=full&geometries=geojson";
     const response=await fetch(url,{headers:{"Accept":"application/json"}});
@@ -2544,7 +2610,7 @@ async function calculateMyraRoute(options={}) {
     renderMyraRouteOptions();selectMyraRoute(0);
     myraGuidanceSteps=buildMyraGuidanceSteps(myraRoutes[0]);myraGuidanceStepIndex=1;myraLastAnnouncedStep=-1;myraOffRouteCount=0;
     if(options.reroute){status.textContent="Route updated from your new position. Continue when safe.";if(myraGuidanceActive){updateMyraGuidanceCard();speakMyraNavigation("Your route has been updated.");}}
-    else status.textContent="Route ready. Choose an option, then start MYRA guidance. Times are estimates without live traffic.";
+    else status.textContent="Route displayed automatically. Choose an alternative if available, then start MYRA guidance. Times are estimates without live traffic.";
     $("myraNavigationPanel").hidden=false;
   }catch(error){console.warn("MYRA route error:",error);status.textContent=error.message||"Could not calculate a route. Check your connection.";}
   finally{myraRouteRequestBusy=false;$("navigateToDestination").disabled=!window.MYRA_NAVIGATION.currentPosition;}
