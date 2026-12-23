@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
-<meta name="description" content="MYRA 3.3 Navigation Edition — location search, live GPS, route planning and voice guidance.">
-<title>MYRA 3.3 — My AI Car Assistant</title>
+<meta name="description" content="MYRA 3.4 Navigation Experience — location search, live GPS, route planning and voice guidance.">
+<title>MYRA 3.4 — My AI Car Assistant</title>
 <link href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
 
@@ -22,7 +22,6 @@ button{font-weight:700;cursor:pointer;background:#34d399;color:#052e25}
 input{background:#f8fafc;color:#111827}
 #listen{background:#60a5fa}
 #stopVoice{background:#fbbf24;color:#111827}
-#stopCar{background:#ef4444;color:white}
 .secondary{background:#475569;color:white}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #chat{max-height:390px;overflow:auto;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
@@ -67,7 +66,7 @@ body,main{color:var(--text)}
 .message{background:var(--assistant)!important;color:var(--text)!important}
 .message.user{background:var(--user)!important;color:#fff!important}
 button{background:var(--accent)!important;color:var(--accentText)!important}
-button.secondary,#stopVoice,#previewVoice,#stopCar,#stopGps{background:var(--surface2)!important;color:var(--text)!important;border:1px solid var(--border)!important}
+button.secondary,#stopVoice,#previewVoice,#stopGps{background:var(--surface2)!important;color:var(--text)!important;border:1px solid var(--border)!important}
 #startGps{background:var(--accent)!important;color:var(--accentText)!important}
 #listen{background:var(--accent)!important;color:var(--accentText)!important}
 input:not([type="range"]),select{background:var(--input)!important;color:var(--inputText)!important;border:1px solid var(--border)!important}
@@ -146,7 +145,7 @@ button:active{transform:scale(.98)}
 #navigateToDestination:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:520px){.map-search-row{grid-template-columns:minmax(0,1fr) 96px}.map-search-row input{font-size:14px;padding:10px}}
 
-/* MYRA 3.3 Navigation Studio — compact, map-first and phone responsive */
+/* MYRA 3.4 Navigation Studio — compact, map-first and phone responsive */
 .myra-map-panel{overflow:hidden}
 .map-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
 .map-heading h3{font-size:25px;letter-spacing:-.5px;margin:2px 0 4px}
@@ -241,12 +240,26 @@ button:active{transform:scale(.98)}
 }
 @media(max-width:360px){.map-search-row{grid-template-columns:minmax(0,1fr) 66px 40px}.map-viewbar{grid-template-columns:1fr 1fr}.map-viewbar label{grid-column:1/-1}.map-recent-row{grid-template-columns:minmax(0,1fr) 62px}}
 
+
+/* MYRA 3.4: map-first controls, permanent location access and orange nearby pins. */
+.map-canvas-wrap{position:relative}
+.map-location-fab{position:absolute;z-index:8;top:12px;left:12px;width:auto;min-height:42px;margin:0;padding:9px 13px;border-radius:999px!important;background:#16a34a!important;color:#fff!important;border:1px solid rgba(255,255,255,.55)!important;box-shadow:0 5px 18px rgba(0,0,0,.28);font-size:13px;font-weight:850}
+.map-location-fab:focus-visible,.map-tools-toggle:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
+.map-location-status{position:absolute;z-index:8;top:62px;left:12px;max-width:calc(100% - 24px);padding:5px 9px;border-radius:8px;background:rgba(8,15,25,.78);color:#f8fafc;font-size:10px;backdrop-filter:blur(8px);pointer-events:none}
+.map-tools-toggle{width:100%;margin:11px 0 3px;background:var(--surface2)!important;color:var(--text)!important;border:1px solid var(--border)!important;min-height:46px}
+.map-tools-hint{margin:3px 2px 12px;color:var(--muted)}
+.map-extra-tool[hidden]{display:none!important}
+.map-category[data-nearby="hospital"][aria-pressed="true"]{border-color:#f59e0b!important;color:#fbbf24!important;background:rgba(245,158,11,.12)!important}
+.map-result-item button{background:var(--accent)!important;color:var(--accentText)!important}
+.map-canvas-caption{pointer-events:none}
+@media(max-width:520px){.map-location-fab{top:10px;left:10px;min-height:40px;padding:8px 11px;font-size:12px}.map-location-status{top:57px;left:10px}}
+
 </style>
 </head>
 
 <body>
 <main>
-<header class="myra-brand"><h1>🤖 MYRA — MY AI CAR ASSISTANT</h1><p class="muted">MYRA 3.3 · Smart navigation edition</p></header>
+<header class="myra-brand"><h1>🤖 MYRA — MY AI CAR ASSISTANT</h1><p class="muted">MYRA 3.4 · Smart navigation edition</p></header>
 
 <span class="tag">Robot: simulation only</span>
 <span class="tag" id="memoryStatus">Memory: loading</span>
@@ -283,7 +296,6 @@ button:active{transform:scale(.98)}
 <div class="row">
 <button id="listen" type="button">🎙️ Voice Input</button>
 <button id="stopVoice" type="button">🔇 Stop Talking</button>
-<button id="stopCar" type="button">🛑 Stop Car</button>
 <button id="showMemory" class="secondary" type="button">🧠 Show Memory</button>
 </div>
 <p class="small"><strong>Try saying:</strong> “MYRA, say yes”, “repeat that”, “speak slower”, “open settings”, “change to purple theme”, “show memory”, “show map”, or “stop car”. Voice commands work while Voice Input is active; MYRA is not continuously listening in the background.</p>
@@ -345,7 +357,7 @@ button:active{transform:scale(.98)}
     <div id="mapNearbyResults" class="map-results" hidden></div>
   </div>
 
-  <details class="map-saved-panel">
+  <details class="map-saved-panel map-extra-tool" hidden>
     <summary>Saved places &amp; recent searches</summary>
     <div class="map-saved-content">
       <div class="map-search-row map-recent-row">
@@ -362,10 +374,10 @@ button:active{transform:scale(.98)}
     </div>
   </details>
 
-  <div class="map-viewbar">
+  <div class="map-viewbar map-extra-tool" hidden>
     <label for="mapLayerPreference" class="small">Map style</label>
     <select id="mapLayerPreference">
-      <option value="satellite">Satellite imagery</option>
+      <option value="satellite">Satellite imagery · latest available</option>
       <option value="streets">Esri streets</option>
       <option value="standard">OpenStreetMap</option>
       <option value="terrain">Terrain</option>
@@ -376,10 +388,32 @@ button:active{transform:scale(.98)}
 
   <div class="map-canvas-wrap">
     <div id="liveMap" role="application" aria-label="MYRA interactive map"></div>
-    <div class="map-canvas-caption"><span>MYRA LIVE MAP</span><span id="mapShortStatus">Map centred on Ibadan until GPS starts.</span></div>
+    <button id="myraMyLocationButton" class="map-location-fab" type="button" aria-label="Show my current location">📍 My location</button>
+    <div id="myraLocationQuickStatus" class="map-location-status" aria-live="polite">GPS not started</div>
+    <div class="map-canvas-caption"><span>MYRA LIVE MAP</span><span id="mapShortStatus">Satellite view · imagery dates vary by area.</span></div>
   </div>
 
-  <div class="map-gps-card">
+  <div class="map-route-card myra-measure-card" id="myraMeasureCard">
+    <div class="map-subheading"><strong>📏 Distance from your location</strong><span class="small">Updates when you select a destination</span></div>
+    <div class="myra-marker-legend">
+      <span><i class="marker-dot marker-you"></i> 1 · Your current location</span>
+      <span><i class="marker-dot marker-point"></i> 2 · Selected destination / hospital</span>
+    </div>
+    <div class="myra-distance-grid" aria-live="polite">
+      <div><strong>Straight-line distance</strong><span id="myraStraightDistance">Waiting for both points</span></div>
+      <div><strong>Road distance</strong><span id="myraRoadDistance">Calculate a route to see road distance</span></div>
+    </div>
+    <p id="myraMeasureStatus" class="small">Start GPS, then tap anywhere on the map or search for a place. Drag the orange marker to fine-tune point 2.</p>
+    <div class="myra-measure-actions">
+      <button id="myraClearPoint" class="secondary" type="button" disabled>Clear point 2</button>
+      <button id="myraFitPoints" class="secondary" type="button" disabled>Show both points</button>
+    </div>
+  </div>
+  <button id="toggleMapTools" class="map-tools-toggle" type="button" aria-expanded="false">＋ Show more map tools</button>
+  <p class="small map-tools-hint">Your map, current-location button, nearby search and distance stay visible when the extra tools are hidden.</p>
+
+
+  <div class="map-gps-card map-extra-tool" hidden>
     <div class="map-subheading"><strong>Live location tracking</strong><span id="navigationStatus" class="small">GPS is off</span></div>
     <div class="gps-actions">
       <button id="startGps" type="button">📍 Start live GPS</button>
@@ -397,24 +431,8 @@ button:active{transform:scale(.98)}
     </div>
   </div>
 
-  <div class="map-route-card myra-measure-card" id="myraMeasureCard">
-    <div class="map-subheading"><strong>📏 Two-point distance</strong><span class="small">Tap the map to place point 2</span></div>
-    <div class="myra-marker-legend">
-      <span><i class="marker-dot marker-you"></i> 1 · Your live location</span>
-      <span><i class="marker-dot marker-point"></i> 2 · Selected point</span>
-    </div>
-    <div class="myra-distance-grid" aria-live="polite">
-      <div><strong>Straight-line distance</strong><span id="myraStraightDistance">Waiting for both points</span></div>
-      <div><strong>Road distance</strong><span id="myraRoadDistance">Calculate a route to see road distance</span></div>
-    </div>
-    <p id="myraMeasureStatus" class="small">Start GPS, then tap anywhere on the map or search for a place. Drag the orange marker to fine-tune point 2.</p>
-    <div class="myra-measure-actions">
-      <button id="myraClearPoint" class="secondary" type="button" disabled>Clear point 2</button>
-      <button id="myraFitPoints" class="secondary" type="button" disabled>Show both points</button>
-    </div>
-  </div>
 
-  <div class="map-route-card">
+  <div class="map-route-card map-extra-tool" hidden>
     <div class="map-subheading"><strong>Route planner</strong>
     <p class="small">Select a destination and start GPS, then calculate a route from your current position.</p>
     <button id="navigateToDestination" type="button" disabled>Calculate route</button>
@@ -433,7 +451,7 @@ button:active{transform:scale(.98)}
     <p class="small map-traffic-note">MYRA's route preview and spoken instructions use OpenStreetMap road data. Live traffic is not built into this HTML version. Google Maps may show traffic and traffic-aware ETAs where coverage exists; check its Layers menu for the Traffic option.</p>
   </div>
 
-  <details class="small map-details">
+  <details class="small map-details map-extra-tool" hidden>
     <summary>Learn how MYRA's map code works</summary>
     <p><strong>1. Map display —</strong> <code>initializeMyraMapView()</code> creates the interactive map. Map tiles are the background pictures; they do not tell MYRA where your phone is.</p>
     <p><strong>2. Live GPS —</strong> <code>startLiveGps()</code> asks the browser to watch your phone location. <code>renderGpsPosition()</code> receives each update and moves the green location marker. Stop GPS ends that watch.</p>
@@ -446,12 +464,12 @@ button:active{transform:scale(.98)}
     <p><strong>Practice flow:</strong> Start GPS → search a destination → select the correct result → calculate a route → choose a route → start MYRA guidance.</p>
   </details>
 
-  <details class="small map-details">
+  <details class="small map-details map-extra-tool" hidden>
     <summary>Map data, services &amp; privacy</summary>
-    <p>Map images come from Esri and OpenStreetMap contributors and are not live camera footage. Your phone provides GPS after you grant permission. While GPS is active, coordinates are sent to BigDataCloud for place-name lookup; nearby searches send an approximate GPS centre and category to OpenStreetMap Overpass; route requests send start and destination coordinates to the public OSRM demo router. Place searches send the typed phrase to OpenStreetMap Nominatim. Google Maps opens only when you press its button. Saved places and recent searches are stored locally in a separate browser storage key and are not uploaded to MYRA cloud memory. Public community services can be slow, rate-limited or temporarily unavailable. GPS requires HTTPS. Review the providers' usage policies before making MYRA public.</p>
+    <p>Map images come from Esri and OpenStreetMap contributors and are not live camera footage. Satellite imagery is the latest imagery supplied by the provider, but capture dates vary by location and may not be from 2026. Your phone provides GPS after you grant permission. While GPS is active, coordinates are sent to BigDataCloud for place-name lookup; nearby searches send an approximate GPS centre and category to OpenStreetMap Overpass; route requests send start and destination coordinates to the public OSRM demo router. Place searches send the typed phrase to OpenStreetMap Nominatim. Google Maps opens only when you press its button. Saved places and recent searches are stored locally in a separate browser storage key and are not uploaded to MYRA cloud memory. Public community services can be slow, rate-limited or temporarily unavailable. GPS requires HTTPS. Review the providers' usage policies before making MYRA public.</p>
     <p>Navigation is an aid, not a substitute for road signs or your attention. Check the route before moving and do not operate the phone while driving.</p>
   </details>
-  <a id="openMapLink" class="small" href="https://www.openstreetmap.org/" target="_blank" rel="noopener">Open current location in OpenStreetMap</a>
+  <a id="openMapLink" class="small map-extra-tool" hidden href="https://www.openstreetmap.org/" target="_blank" rel="noopener">Open current location in OpenStreetMap</a>
 </section>
 
 <section class="panel" id="myraCommandCentre">
@@ -502,7 +520,7 @@ button:active{transform:scale(.98)}
 </select>
 <p class="small">MYRA uses these preferences in its online AI prompts. Cloud memory can sync your preferences and saved memories through your Firebase project. Chat transcripts are not uploaded as cloud memory.</p>
 <div class="v2-card" id="myraDiagnostics">
-  <strong>MYRA 3.3 system diagnostics</strong>
+  <strong>MYRA 3.4 system diagnostics</strong>
   <p class="small">Run a local check of browser capabilities and configured integrations. This check does not send your data anywhere.</p>
   <button id="runDiagnostics" type="button">Run system check</button>
   <div id="diagnosticResults" class="v2-log" aria-live="polite">No check has been run yet.</div>
@@ -1931,7 +1949,7 @@ window.MYRA_NAVIGATION = {
   currentPosition: null
 };
 
-/* ---------------- MYRA 3.3 NAVIGATION ENGINE ----------------
+/* ---------------- MYRA 3.4 NAVIGATION ENGINE ----------------
    Map display, live phone location, place search, nearby places,
    local saved places, OSRM route preview and spoken route guidance.
    This is a browser navigation feature, not a traffic-data service.
@@ -1959,6 +1977,7 @@ let myraMap = null;
 let myraMarker = null;
 let myraDestinationMarker = null;
 let myraNearbyMarker = null;
+let myraNearbyMarkers = [];
 let lastReverseGeocodeKey = "";
 let lastReverseGeocodeAt = 0;
 let reverseGeocodeBusy = false;
@@ -2025,6 +2044,66 @@ function addMyraRouteLayers() {
     routeSource.setData({type:"FeatureCollection",features:[{type:"Feature",properties:{route:"selected"},geometry:selectedRoute.geometry}]});
   }
 }
+function restoreMyraMapMarkers() {
+  if (!myraMap) return;
+  if (myraMarker) myraMarker.addTo(myraMap);
+  if (myraDestinationMarker) myraDestinationMarker.addTo(myraMap);
+  if (myraNearbyMarker) myraNearbyMarker.addTo(myraMap);
+  myraNearbyMarkers.forEach(marker => marker.addTo(myraMap));
+}
+function clearMyraNearbyMarkers() {
+  myraNearbyMarkers.forEach(marker => marker.remove());
+  myraNearbyMarkers = [];
+  if (myraNearbyMarker) { myraNearbyMarker.remove(); myraNearbyMarker = null; }
+}
+function renderMyraNearbyMarkers(places, category) {
+  if (!myraMap || !window.maplibregl) return;
+  clearMyraNearbyMarkers();
+  const color = category === "hospital" ? "#f59e0b" : "#38bdf8";
+  places.forEach(place => {
+    const popupText = place.name + " · " + formatMyraDistance(place.distance) + " away" + (place.address ? " · " + place.address : "");
+    const marker = new maplibregl.Marker({color})
+      .setLngLat([place.longitude, place.latitude])
+      .setPopup(new maplibregl.Popup({offset:25}).setText(popupText))
+      .addTo(myraMap);
+    marker.getElement().setAttribute("aria-label", place.name + ", " + (category === "hospital" ? "nearby hospital" : "nearby place"));
+    marker.getElement().addEventListener("click", event => {
+      event.stopPropagation();
+      selectMyraNearbyPlace(place);
+    });
+    myraNearbyMarkers.push(marker);
+  });
+}
+function fitMyraNearbyResults(places) {
+  const current = window.MYRA_NAVIGATION.currentPosition;
+  if (!myraMap || !current || !places?.length) return;
+  const points = [[current.longitude,current.latitude], ...places.map(place => [place.longitude,place.latitude])];
+  const bounds = new maplibregl.LngLatBounds(points[0],points[0]);
+  points.forEach(point => bounds.extend(point));
+  myraMap.fitBounds(bounds,{padding:{top:75,bottom:82,left:48,right:48},maxZoom:15.5,duration:750});
+}
+function updateMyraFollowControl() {
+  const button = $("followLocation");
+  if (!button) return;
+  button.textContent = gpsFollowEnabled ? "Following you" : "Follow paused";
+  button.setAttribute("aria-pressed",String(gpsFollowEnabled));
+}
+function focusMyraCurrentLocation() {
+  const current = window.MYRA_NAVIGATION.currentPosition;
+  if (!current) {
+    $("myraLocationQuickStatus").textContent = "Requesting GPS permission…";
+    startLiveGps();
+    return;
+  }
+  gpsFollowEnabled = true;
+  updateMyraFollowControl();
+  ensureMyraMap(current.latitude,current.longitude);
+  if (myraMarker) myraMarker.addTo(myraMap);
+  myraMap.easeTo({center:[current.longitude,current.latitude],zoom:Math.max(myraMap.getZoom(),16),duration:650});
+  $("myraLocationQuickStatus").textContent = "Your live location";
+  $("mapShortStatus").textContent = "Showing your live location · green marker.";
+}
+
 function initializeMyraMapView() {
   if (!window.maplibregl) {
     $("navigationStatus").textContent="Map engine did not load. Check your internet connection and reload MYRA.";
@@ -2037,8 +2116,8 @@ function initializeMyraMapView() {
   myraMap.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");
   // A tap on the map places point 2; the green GPS marker remains point 1.
   myraMap.on("click",event=>setMyraMapPointFromTap(event.lngLat));
-  myraMap.on("load",()=>{addMyraRouteLayers();if(myraMarker)myraMarker.addTo(myraMap);if(myraDestinationMarker)myraDestinationMarker.addTo(myraMap);});
-  myraMap.on("style.load",()=>{addMyraRouteLayers();if(myraMarker)myraMarker.addTo(myraMap);if(myraDestinationMarker)myraDestinationMarker.addTo(myraMap);if(myraNearbyMarker)myraNearbyMarker.addTo(myraMap);});
+  myraMap.on("load",()=>{addMyraRouteLayers();restoreMyraMapMarkers();});
+  myraMap.on("style.load",()=>{addMyraRouteLayers();restoreMyraMapMarkers();});
   myraMap.on("error",event=>{if(event?.error)console.warn("MYRA map error:",event.error);});
 }
 function ensureMyraMap(lat,lon) {
@@ -2057,7 +2136,7 @@ function setMyraMapLayer(layerName) {
   if(myraMap){
     const center=myraMap.getCenter(),zoom=myraMap.getZoom(),pitch=myraMap.getPitch(),bearing=myraMap.getBearing();
     myraMap.setStyle(MYRA_MAP_STYLES[key]);
-    myraMap.once("style.load",()=>{myraMap.jumpTo({center,zoom,pitch,bearing});addMyraRouteLayers();if(myraMarker)myraMarker.addTo(myraMap);if(myraDestinationMarker)myraDestinationMarker.addTo(myraMap);if(myraNearbyMarker)myraNearbyMarker.addTo(myraMap);});
+    myraMap.once("style.load",()=>{myraMap.jumpTo({center,zoom,pitch,bearing});addMyraRouteLayers();restoreMyraMapMarkers();});
   }
   save();
 }
@@ -2173,6 +2252,7 @@ function renderGpsPosition(position) {
   $("navigateToDestination").disabled=!window.MYRA_NAVIGATION.destination;
   if(window.MYRA_NAVIGATION.destination)$("openGoogleTraffic").disabled=false;
   $("mapLiveBadge").textContent="GPS LIVE";
+  $("myraLocationQuickStatus").textContent="Your live location · green marker";
   $("mapShortStatus").textContent="Live position updating · "+($("gpsAddress").textContent||"GPS active");
   updateMyraDualMarkerReadout();
   if(myraGuidanceActive)updateMyraNavigationProgress(current);
@@ -2182,9 +2262,11 @@ function startLiveGps() {
   if(!window.isSecureContext){$("navigationStatus").textContent="GPS needs a secure HTTPS website. Open MYRA using its HTTPS address.";return;}
   if(gpsWatchId!==null)navigator.geolocation.clearWatch(gpsWatchId);
   $("navigationStatus").textContent="Requesting location permission…";
+  $("myraLocationQuickStatus").textContent="Requesting GPS permission…";
   gpsWatchId=navigator.geolocation.watchPosition(renderGpsPosition,error=>{
     const messages={1:"Location permission was denied. Allow location access in browser settings.",2:"Your position is unavailable. Check device location services.",3:"GPS timed out. Try again where your phone has a clearer signal."};
     $("navigationStatus").textContent=messages[error.code]||"Unable to read your location.";
+    $("myraLocationQuickStatus").textContent=myraMarker ? "Last known position · GPS issue" : "Location unavailable";
     $("mapLiveBadge").textContent="GPS ISSUE";
   },{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
 }
@@ -2196,7 +2278,8 @@ function stopLiveGps() {
   $("navigationStatus").textContent="GPS stopped. MYRA is no longer watching your location.";
   $("gpsAddress").textContent="GPS stopped";$("gpsCoordinates").textContent="Not available";$("gpsAccuracy").textContent="—";$("gpsUpdated").textContent="—";
   $("mapLiveBadge").textContent="MAP READY";
-  if(myraMarker){myraMarker.remove();myraMarker=null;}
+  if(myraMarker){myraMarker.setPopup(new maplibregl.Popup().setText("Last known location — GPS is stopped"));myraMarker.addTo(myraMap);}
+  $("myraLocationQuickStatus").textContent = myraMarker ? "Last known position · GPS off" : "GPS not started";
   updateMyraDualMarkerReadout();
 }
 
@@ -2227,7 +2310,14 @@ function setMyraDestination(place,saveHistory=true) {
   }
   myraDestinationMarker.setPopup(new maplibregl.Popup().setText("MYRA point 2: "+name+" — drag to move"));
   myraDestinationMarker.setLngLat([lon,lat]).addTo(myraMap);
-  myraMap.flyTo({center:[lon,lat],zoom:15,speed:1.1});
+  const currentPosition = window.MYRA_NAVIGATION.currentPosition;
+  if (currentPosition) {
+    gpsFollowEnabled = false;
+    updateMyraFollowControl();
+    fitMyraDualMarkers();
+  } else {
+    myraMap.flyTo({center:[lon,lat],zoom:15,speed:1.1});
+  }
   $("navigateToDestination").disabled=!window.MYRA_NAVIGATION.currentPosition;
   $("openGoogleTraffic").disabled=false;
   $("saveMapPlace").disabled=false;
@@ -2317,14 +2407,20 @@ async function searchMyraNearby(category) {
   if(!current){status.textContent="Start GPS and wait for your position before searching nearby.";return;}
   if(myraNearbyRequestBusy){status.textContent="A nearby search is already running. Please let it finish.";return;}
   myraNearbyRequestBusy=true;
+  gpsFollowEnabled=false;
+  updateMyraFollowControl();
   document.querySelectorAll("[data-nearby]").forEach(button=>{button.setAttribute("aria-pressed",String(button.dataset.nearby===category));button.disabled=true;});
   myraCurrentCategory=category;status.textContent="Finding "+config.label.toLowerCase()+" within 3 km…";box.hidden=true;box.replaceChildren();
+  clearMyraNearbyMarkers();
   const wait=Math.max(0,1600-(Date.now()-lastMyraNearbyRequestAt));
   if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
   lastMyraNearbyRequestAt=Date.now();
   // Round the centre to roughly neighbourhood precision before sending it to Overpass.
   const nearbyLat=Number(current.latitude.toFixed(3)),nearbyLon=Number(current.longitude.toFixed(3));
-  const q='[out:json][timeout:20];(node(around:3000,'+nearbyLat+','+nearbyLon+')['+config.key+'~"^('+config.value+')$"];way(around:3000,'+nearbyLat+','+nearbyLon+')['+config.key+'~"^('+config.value+')$"];relation(around:3000,'+nearbyLat+','+nearbyLon+')['+config.key+'~"^('+config.value+')$"];);out center tags 30;';
+  const around='(around:3000,'+nearbyLat+','+nearbyLon+')';
+  const q = category === "hospital"
+    ? '[out:json][timeout:25];(node'+around+'[amenity~"^(hospital|clinic)$"];way'+around+'[amenity~"^(hospital|clinic)$"];relation'+around+'[amenity~"^(hospital|clinic)$"];node'+around+'[healthcare~"^(hospital|clinic)$"];way'+around+'[healthcare~"^(hospital|clinic)$"];relation'+around+'[healthcare~"^(hospital|clinic)$"];);out center tags 40;'
+    : '[out:json][timeout:20];(node'+around+'['+config.key+'~"^('+config.value+')$"];way'+around+'['+config.key+'~"^('+config.value+')$"];relation'+around+'['+config.key+'~"^('+config.value+')$"];);out center tags 30;';
   try{
     const response=await fetch(MYRA_OVERPASS,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8","Accept":"application/json"},body:"data="+encodeURIComponent(q)});
     if(!response.ok)throw new Error("The nearby-place service is busy. Try again later.");
@@ -2336,6 +2432,8 @@ async function searchMyraNearby(category) {
     places.forEach(item=>item.distance=haversineMeters(current.latitude,current.longitude,item.latitude,item.longitude));
     places.sort((a,b)=>a.distance-b.distance);myraCurrentNearbyResults=places.slice(0,12);
     if(!myraCurrentNearbyResults.length){status.textContent="No mapped "+config.label.toLowerCase()+" found within 3 km. Try a different category or wider area.";return;}
+    renderMyraNearbyMarkers(myraCurrentNearbyResults,category);
+    fitMyraNearbyResults(myraCurrentNearbyResults);
     myraCurrentNearbyResults.forEach((place,index)=>{
       const row=document.createElement("div");row.className="map-result-item";
       const copy=document.createElement("div");copy.className="map-result-copy";
@@ -2350,9 +2448,25 @@ async function searchMyraNearby(category) {
 }
 function selectMyraNearbyPlace(place) {
   if(!myraMap||!place)return;
-  if(myraNearbyMarker)myraNearbyMarker.remove();
-  myraNearbyMarker=new maplibregl.Marker({color:"#38bdf8"}).setLngLat([place.longitude,place.latitude]).setPopup(new maplibregl.Popup().setText(place.name+(place.address?" — "+place.address:""))).addTo(myraMap);
-  myraMap.flyTo({center:[place.longitude,place.latitude],zoom:16,speed:1.05});myraNearbyMarker.togglePopup();
+  // The selected hospital becomes the orange, draggable destination marker;
+  // the remaining nearby hospitals stay visible as orange pins.
+  myraNearbyMarkers = myraNearbyMarkers.filter(marker => {
+    const point = marker.getLngLat();
+    const selected = Math.abs(point.lat-place.latitude)<0.00003 && Math.abs(point.lng-place.longitude)<0.00003;
+    if (selected) marker.remove();
+    return !selected;
+  });
+  setMyraDestination({latitude:place.latitude,longitude:place.longitude,name:place.name});
+  if(myraDestinationMarker){
+    myraDestinationMarker.setPopup(new maplibregl.Popup().setText(place.name+(place.address?" — "+place.address:"")));
+    myraDestinationMarker.togglePopup();
+  }
+  fitMyraNearbyResults(myraCurrentNearbyResults);
+  const current=window.MYRA_NAVIGATION.currentPosition;
+  if(current){
+    const distance=haversineMeters(current.latitude,current.longitude,place.latitude,place.longitude);
+    $("mapNearbyStatus").textContent=place.name+" selected · "+formatMyraDistance(distance)+" in a straight line from your location.";
+  }
 }
 
 function renderMyraRouteOnMap(route) {
@@ -2527,6 +2641,14 @@ $("searchMapPlace").addEventListener("click",searchMyraMapPlace);
 $("mapPlaceSearch").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();searchMyraMapPlace();}});
 $("mapVoiceSearch").addEventListener("click",startMyraMapVoiceSearch);
 $("startGps").addEventListener("click",startLiveGps);
+$("myraMyLocationButton").addEventListener("click",focusMyraCurrentLocation);
+$("toggleMapTools").addEventListener("click",()=>{
+  const button=$("toggleMapTools");
+  const show=button.getAttribute("aria-expanded")!=="true";
+  document.querySelectorAll(".map-extra-tool").forEach(element=>{element.hidden=!show;});
+  button.setAttribute("aria-expanded",String(show));
+  button.textContent=show?"− Hide extra map tools":"＋ Show more map tools";
+});
 $("stopGps").addEventListener("click",stopLiveGps);
 $("navigateToDestination").addEventListener("click",()=>calculateMyraRoute());
 $("myraClearPoint").addEventListener("click",clearMyraDestinationPoint);
@@ -2541,13 +2663,13 @@ $("mapLayerPreference").addEventListener("change",event=>setMyraMapLayer(event.t
 $("tiltMap").addEventListener("click",()=>{if(!myraMap)return;myraMap.easeTo({pitch:55,bearing:-18,duration:700});$("mapShortStatus").textContent="Angled map perspective · not Street View.";});
 $("topMap").addEventListener("click",()=>{if(!myraMap)return;myraMap.easeTo({pitch:0,bearing:0,duration:700});$("mapShortStatus").textContent="Top-down map view.";});
 $("followLocation").addEventListener("click",()=>{
-  gpsFollowEnabled=!gpsFollowEnabled;$("followLocation").textContent=gpsFollowEnabled?"Following you":"Follow paused";$("followLocation").setAttribute("aria-pressed",String(gpsFollowEnabled));
+  gpsFollowEnabled=!gpsFollowEnabled;updateMyraFollowControl();
   const p=window.MYRA_NAVIGATION.currentPosition;if(gpsFollowEnabled&&p&&myraMap)myraMap.easeTo({center:[p.longitude,p.latitude],zoom:Math.max(myraMap.getZoom(),16),duration:650});
   $("mapShortStatus").textContent=gpsFollowEnabled?"Live marker active · map follows your position.":"Live marker active · you can move the map manually.";
 });
 $("recenterMap").addEventListener("click",()=>{
   const p=window.MYRA_NAVIGATION.currentPosition;if(!p||!myraMap){$("navigationStatus").textContent="Start GPS and wait for your location first.";return;}
-  gpsFollowEnabled=true;$("followLocation").textContent="Following you";$("followLocation").setAttribute("aria-pressed","true");myraMap.easeTo({center:[p.longitude,p.latitude],zoom:Math.max(myraMap.getZoom(),16),duration:650});
+  gpsFollowEnabled=true;updateMyraFollowControl();myraMap.easeTo({center:[p.longitude,p.latitude],zoom:Math.max(myraMap.getZoom(),16),duration:650});
 });
 document.querySelectorAll("[data-nearby]").forEach(button=>button.addEventListener("click",()=>searchMyraNearby(button.dataset.nearby)));
 updateMyraDualMarkerReadout();
@@ -3227,7 +3349,6 @@ $("stopVoice").addEventListener("click", () => {
   updateSpeechButton();
 });
 
-$("stopCar").addEventListener("click", () => runCar("STOP"));
 
 $("showMemory").addEventListener("click", () => {
   $("memoryPanel").classList.toggle("hide");
