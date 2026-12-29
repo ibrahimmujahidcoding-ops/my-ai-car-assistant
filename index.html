@@ -548,7 +548,7 @@ button:active{transform:scale(.98)}
 </div>
 <div class="feature-note" style="margin-top:12px">
   <strong>Online knowledge availability</strong>
-  <p>Gemini answers general questions. Wikipedia is a limited fallback; a full general-purpose web search service is not connected yet. GPS provides a live position display, not turn-by-turn navigation.</p>
+  <p>Gemini can use Google Search grounding for current information when needed. MYRA displays available web sources and Google Search suggestions. Wikipedia remains a limited fallback. GPS provides a live position display, not turn-by-turn navigation.</p>
 </div>
 </section>
 
@@ -695,6 +695,61 @@ function updateProgressBubble(box, text) {
   if (!box) return;
   const message = box.querySelector(".assistant-text");
   if (message) message.textContent = text;
+  $("chat").scrollTop = $("chat").scrollHeight;
+}
+
+// Display the Google Search suggestions and source links returned by Gemini grounding.
+function renderMyraGroundingSources(metadata, bubble) {
+  if (!metadata || !bubble || !bubble.isConnected) return;
+  const chunks = Array.isArray(metadata.groundingChunks) ? metadata.groundingChunks : [];
+  const searchHtml = metadata.searchEntryPoint && metadata.searchEntryPoint.renderedContent;
+  if (!chunks.length && !searchHtml) return;
+
+  const panel = document.createElement("div");
+  panel.className = "myra-grounding-sources";
+  panel.style.cssText = "margin-top:10px;padding:10px;border:1px solid var(--border, #64748b);border-radius:12px;font-size:0.9em;overflow-wrap:anywhere";
+
+  if (searchHtml) {
+    const heading = document.createElement("strong");
+    heading.textContent = "Google Search suggestions";
+    panel.appendChild(heading);
+    const frame = document.createElement("iframe");
+    frame.title = "Google Search suggestions";
+    frame.setAttribute("sandbox", "allow-scripts allow-popups");
+    frame.referrerPolicy = "no-referrer";
+    frame.style.cssText = "display:block;width:100%;height:105px;border:0;margin-top:6px;background:transparent";
+    frame.srcdoc = searchHtml;
+    panel.appendChild(frame);
+  }
+
+  const links = [];
+  for (const chunk of chunks) {
+    const web = chunk && chunk.web;
+    const url = web && web.uri;
+    if (!url || !/^https?:\/\//i.test(url) || links.some(item => item.url === url)) continue;
+    links.push({ title: String(web.title || new URL(url).hostname), url });
+  }
+  if (links.length) {
+    const heading = document.createElement("strong");
+    heading.textContent = "Sources";
+    heading.style.display = "block";
+    heading.style.marginTop = searchHtml ? "8px" : "0";
+    panel.appendChild(heading);
+    const list = document.createElement("ul");
+    list.style.cssText = "margin:6px 0 0;padding-left:20px";
+    links.forEach(item => {
+      const li = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = item.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = item.title;
+      li.appendChild(link);
+      list.appendChild(li);
+    });
+    panel.appendChild(list);
+  }
+  bubble.appendChild(panel);
   $("chat").scrollTop = $("chat").scrollHeight;
 }
 
@@ -1860,7 +1915,7 @@ const AI_CORE_INSTRUCTIONS = [
   "Use recent conversation context to understand short follow-ups such as 'why?', 'how much?', 'what about that?', or 'tell me more'. Do not invent what an unclear follow-up refers to; ask a brief clarifying question when needed.",
   "Answer the exact question, reason carefully, explain important steps when useful, and distinguish confirmed facts from estimates or opinions. Do not make up facts, sources, actions, or capabilities.",
   "The car is simulation-only; no ESP32 or physical motors are connected. Never claim to control real motors.",
-  "Do not claim to have searched the general web or social media. Those search integrations are not connected yet. Wikipedia is a limited factual fallback and must never be triggered merely because a message begins with what, how or why. Handle greetings and ordinary social conversation locally. Be honest about information that may be outdated or unverified. Match the user's language and maintain the current conversation context."
+  "Use Google Search grounding when the user explicitly asks you to search online or when current, changing, or verifiable information is important. Do not search for ordinary greetings, simple conversation, basic calculations, or questions you can answer reliably without current information. When search is used, base factual claims on the returned web sources, acknowledge uncertainty or conflicting information, and show the provided source links and Google Search suggestions in the interface. Never invent sources or claim a search occurred when no grounding metadata was returned. Handle greetings and ordinary social conversation locally. Be honest about information that may be outdated or unverified. Match the user's language and maintain the current conversation context."
 ].join(" ");
 
 /* ---------------- MYRA V2: LANGUAGE, PERSONALITY & ADAPTIVE PROFILE ---------------- */
@@ -3209,6 +3264,7 @@ async function handle(raw) {
   activeRequestController = requestController;
 
   let streamingBubble = null;
+  window.myraLastGroundingMetadata = null;
 
   try {
     if (typeof window.askGemini !== "function") {
@@ -3270,7 +3326,7 @@ async function handle(raw) {
 
     if (!incomplete(t)) data.topic = raw;
     data.lastQuestion = raw;
-    if (needsWikiFallback(reply) && shouldTryWikipedia(query)) {
+    if (!window.myraLastGroundingMetadata && needsWikiFallback(reply) && shouldTryWikipedia(query)) {
       $("status").textContent = "Searching…";
       updateProgressBubble(streamingBubble, "Searching…");
       const result = await wiki(query, requestController.signal);
@@ -3287,6 +3343,7 @@ async function handle(raw) {
       }
     }
     say(reply.trim(), query, raw, streamingBubble);
+    renderMyraGroundingSources(window.myraLastGroundingMetadata, streamingBubble);
   } catch (error) {
     if (thisRequest !== requestVersion) return;
     console.error("Assistant request failed:", error);
@@ -3703,7 +3760,8 @@ $("voiceStatus").textContent =
 
   // 7. Select the configured language model
   const model = getGenerativeModel(ai, {
-    model: "gemini-3.8-flash"
+    model: "gemini-3.8-flash",
+    tools: [{ googleSearch: {} }]
   });
 
 
@@ -3724,6 +3782,12 @@ $("voiceStatus").textContent =
           if (typeof onChunk === "function") onChunk(fullText);
         }
       }
+      // The final response carries grounding metadata, including required source details.
+      const finalResponse = await result.response;
+      const candidate = finalResponse && finalResponse.candidates && finalResponse.candidates[0];
+      window.myraLastGroundingMetadata = candidate && candidate.groundingMetadata
+        ? candidate.groundingMetadata
+        : null;
       return fullText;
     } catch (error) {
       console.error("Assistant service error:", error);
@@ -3735,7 +3799,7 @@ $("voiceStatus").textContent =
   // 9. Confirmation
   console.log("Firebase initialized.");
   console.log("App Check initialized.");
-  console.log("Answer service initialized.");
+  console.log("Answer service initialized with Google Search grounding.");
   console.log("Cloud memory connection attempted; availability depends on Firebase Auth and Firestore setup.");
 
 </script>
